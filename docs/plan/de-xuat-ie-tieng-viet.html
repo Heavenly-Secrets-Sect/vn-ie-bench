@@ -1,0 +1,115 @@
+<title>Đề xuất IE tiếng Việt</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: một cột tài liệu kỹ thuật, bảng kẻ viền đơn giản, chữ đen */
+:root {
+  --bg: #ffffff;
+  --fg: #111111;
+  --muted: #444444;
+  --rule: #9a9a9a;
+  --head: #ededed;
+  --link: #111111;
+  --font-body: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161616; --fg: #ececec; --muted: #bdbdbd; --rule: #5a5a5a; --head: #262626; --link: #ececec; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #161616; --fg: #ececec; --muted: #bdbdbd; --rule: #5a5a5a; --head: #262626; --link: #ececec; color-scheme: dark; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+.page { max-width: 980px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
+h1 { font-size: 24px; margin: 20px 0 4px; text-wrap: balance; }
+h2 { font-size: 19px; margin: 36px 0 8px; text-wrap: balance; }
+h3 { font-size: 16px; margin: 24px 0 6px; text-wrap: balance; }
+p { max-width: 72ch; margin: 0 0 10px; }
+a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; word-break: break-word; }
+a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.table-wrap { overflow-x: auto; margin: 10px 0 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th, td { border: 1px solid var(--rule); padding: 6px 8px; text-align: left; vertical-align: top; }
+th { background: var(--head); font-weight: 600; }
+.note { font-size: 13px; color: var(--muted); }
+ol, ul { max-width: 72ch; padding-left: 22px; margin: 0 0 10px; }
+li { margin-bottom: 4px; }
+code { font-size: 13px; }
+</style>
+
+<div class="page">
+<div class="meta"><span>NghienCuu, đề xuất nghiên cứu</span><span>Kiet Nguyen, 16/12/2026</span></div>
+<h1>Evaluation contract cho IE tiếng Việt: LLM, encoder và ranh giới từ</h1>
+<p class="note">Bản đề xuất để thảo luận với team, mở rộng hướng A2 của báo cáo tổng hợp ngày 16/12/2026. Mọi paper có link; venue ghi trạng thái verified (đã mở trang proceedings), per arXiv comment, arXiv-only, unverified. Các con số "tự đo" là do agent chạy script trên dữ liệu đã tải, script nằm ở <code>corpus/scripts/vn_ner_overlap.py</code>.</p>
+
+<h2>1. Vấn đề</h2>
+<p>Các kết luận hiện có về LLM trên IE tiếng Việt rất mỏng và không so được với nhau. Benchmark duy nhất có NER tiếng Việt cho LLM là <a href="https://arxiv.org/abs/2309.06085">BHASA</a> (arXiv-only): GPT-4 zero-shot đạt 60,96 strict F1 trên 1.000 câu lấy mẫu từ VLSP 2018, so với 77,52 của model fine-tune, nhưng hai con số chấm trên hai test set khác nhau và chính tác giả nói phần lớn lỗi là sai định dạng output và mất khoảng trắng. <a href="https://aclanthology.org/2026.findings-emnlp.2392/">En-ViMedNER</a> (Findings EMNLP 2026, verified) so Exact-F1 với Judge-F1 cho NER y sinh. Với relation extraction (VLSP 2020 RelEx) và event extraction (BKEE), không tìm thấy kết quả LLM nào được công bố.</p>
+<p>Trong khi đó ở tiếng Anh, năm 2026 đã cho thấy chỉ đổi cách chấm là đảo thứ hạng model: đổi matcher đảo 11/45 cặp (<a href="https://arxiv.org/abs/2609.01671">Ranked by the Matcher</a>, arXiv-only), đổi gold đảo thứ tự method trên DocRE (<a href="https://arxiv.org/abs/2611.04099">evaluation contract</a>, arXiv-only; <a href="https://aclanthology.org/2026.eacl-long.213/">Re2-DocRED</a>, EACL 2026, verified), riêng output format tạo chênh 41,7 F1 (<a href="https://aclanthology.org/2026.findings-emnlp.1398/">CANE</a>, Findings EMNLP 2026, verified), entity test đã có trong train thổi phồng F1 NER 2 đến 10 điểm (<a href="https://aclanthology.org/2025.findings-acl.504/">Findings ACL 2025</a>, verified).</p>
+<p>Tiếng Việt có thêm những yếu tố mà tiếng Anh không có. Dataset thường đã word-segment, còn LLM sinh output trên văn bản thô theo syllable. Dấu thanh có hai cách đặt (hoà/hòa) và hai dạng Unicode (NFC/NFD). Các yếu tố này có thể làm exact match chấm sai câu trả lời đúng, và chưa ai đo, kể cả cho tiếng Thái hay tiếng Trung (theo novelty search sâu, <code>notes/vn-ie/novelty-deep.md</code>).</p>
+
+<h2>2. Câu hỏi nghiên cứu</h2>
+<ol>
+<li><b>RQ1.</b> Trên các benchmark IE tiếng Việt (NER, RE, EE), kết luận "LLM so với encoder fine-tune" thay đổi bao nhiêu khi đổi từng thành phần của evaluation contract: matcher, phiên bản gold, split khử trùng entity, output format, xử lý output hỏng, chuẩn hoá Unicode và dấu thanh, căn ranh giới word/syllable?</li>
+<li><b>RQ2 (đóng góp trung tâm).</b> Khi output của LLM ở mức syllable còn gold ở mức word, bao nhiêu phần lỗi ranh giới là do căn chỉnh và segmenter, bao nhiêu là lỗi thật của model? Hiện tượng có lặp lại ở một ngôn ngữ khác cũng cần tách từ (tiếng Thái hoặc tiếng Trung) không?</li>
+<li><b>RQ3.</b> Khoảng cách giữa entity đã thấy và chưa thấy trong train khác nhau thế nào giữa encoder fine-tune và LLM zero/few-shot? Nếu encoder hơn LLM chủ yếu ở entity đã thấy thì kết luận "encoder tốt hơn" cần được viết lại.</li>
+<li><b>RQ4 (kế thừa).</b> Matcher nào (exact, relaxed theo syllable, embedding, LLM judge) đồng thuận với người tốt nhất trên output tiếng Việt? Phần này kế thừa phương pháp của các bài tiếng Anh và En-ViMedNER, không nhận là đóng góp mới.</li>
+</ol>
+
+<h2>3. Bằng chứng đã đo được trên dữ liệu tiếng Việt</h2>
+<p>Trên bốn dataset tải tự do, tỉ lệ entity mention trong test đã xuất hiện nguyên văn cùng type trong train là: PhoNER_COVID19 77,5% (GENDER 99,8%, AGE 98,3%, NAME chỉ 56,3%), VietMed-NER 68,3%, WikiANN-vi 49,9%, PhoATIS (slot filling) 86,9%. Trùng nguyên câu thì gần như không có, nên vấn đề là trùng entity chứ không phải rò rỉ câu (tự đo).</p>
+<p>Trên PhoNER_COVID19 có 770 token không ở dạng NFC và 3.214 token viết kiểu "hoà" so với 7 token kiểu "hòa". Hai bản syllable và word của PhoATIS đặt dấu thanh khác nhau, khiến 82 slot mention ở test (2,9%) khác chuỗi giữa hai bản, nên exact match sẽ chấm sai các câu trả lời đúng (tự đo).</p>
+<p>Ranh giới entity bị cắt khi chuyển giữa bản word và bản syllable rất hiếm trên dữ liệu gốc (14/11.735 entity test của PhoNER), vì bản word được segment để giữ ranh giới entity. Phép đo quan trọng hơn chưa làm: chạy segmenter tự động (VnCoreNLP/RDRSegmenter) lên output của LLM rồi chấm với gold word-level. Đây là thí nghiệm đầu tiên của tuần 1.</p>
+<p>BKEE là phát hiện mạnh nhất. Paper mô tả split theo document, nhưng trong bản phát hành trên GitHub, 811 trên 3.736 câu test (21,7%) trùng nguyên văn với một câu train, phần lớn là câu dài chứ không phải câu ngắn trùng ngẫu nhiên. Trong 334 câu trùng mà ít nhất một bản có event, chỉ 147 câu có nhãn event giống hệt giữa bản train và bản test; ví dụ có câu bản test gán trigger "thủ đô" cho Attack còn bản train không có event nào. 92% trigger trong test đã có nguyên văn trong train (argument 46%), và 66% trigger dài nhiều syllable nên exact match phạt nặng output sinh tự do (tự đo; script <code>corpus/scripts/stats_bkee.py</code>, đã kiểm lại độc lập). Như vậy test của BKEE vừa rò rỉ vừa có nhiễu gold đo được trực tiếp, trên chính benchmark EE gán tay duy nhất của tiếng Việt. Nên đối chiếu thêm với <code>data.gz</code> gốc trước khi đưa vào bài. Ngoài ra số câu và số mention trong dữ liệu phát hành khác với paper, và paper tự báo 28% lỗi span đến từ word segmentation. VLSP 2020 RelEx có overview ghi metric chính thức là macro-F1 trong khi paper của đội đứng đầu ghi micro-F1, test lệch phân phối có chủ đích (PERSONAL–SOCIAL khoảng 5% ở train, khoảng 25% ở test), và không có SOTA mới nào sau 2020.</p>
+
+<h2>4. Dataset</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Dataset</th><th>Task</th><th>Gold</th><th>Truy cập, license</th><th>Kết quả LLM đã có</th><th>Vai trò</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/VinAIResearch/PhoNER_COVID19">PhoNER_COVID19</a></td><td>NER y tế</td><td>Người</td><td>Tải tự do; cấm phân phối lại kể cả bản đã sửa</td><td>Chỉ mT0 zero-shot, chấm so chuỗi</td><td>Lõi</td></tr>
+<tr><td><a href="https://huggingface.co/datasets/leduckhai/VietMed-NER">VietMed-NER</a></td><td>NER y tế (từ speech transcript)</td><td>Người</td><td>Hugging Face</td><td>Chưa thấy</td><td>Lõi</td></tr>
+<tr><td><a href="https://aclanthology.org/2026.findings-emnlp.2392/">En-ViMedNER</a></td><td>NER y sinh</td><td>Silver, có mini-test gold 450 câu</td><td>Hugging Face</td><td>Có (Exact-F1 và Judge-F1)</td><td>Đối chứng với bài gần nhất</td></tr>
+<tr><td><a href="https://huggingface.co/datasets/unimelb-nlp/wikiann">WikiANN-vi</a></td><td>NER</td><td>Silver</td><td>Hugging Face</td><td>MEGA (gpt-4-32k), cần đối chiếu</td><td>Phụ</td></tr>
+<tr><td>VLSP 2016, 2018, 2021 NER (<a href="https://vlsp.org.vn/vlsp2018/eval/ner">trang VLSP</a>)</td><td>NER tin tức</td><td>Người</td><td>Ký user agreement với VLSP</td><td>BHASA trên VLSP 2018; mT0 trên 2021</td><td>Lõi nếu xin được</td></tr>
+<tr><td><a href="https://aclanthology.org/2020.vlsp-1.17/">VLSP 2020 RelEx</a></td><td>Relation classification</td><td>Người, ít nhất 2 annotator</td><td>Ký form, email VLSP</td><td>Không có</td><td>Lõi cho RE nếu xin được</td></tr>
+<tr><td><a href="https://aclanthology.org/2024.lrec-main.217">BKEE</a> (<a href="https://github.com/nhungnt7/BKEE">GitHub</a>)</td><td>Event extraction</td><td>Người, α 83 đến 85; 21,7% câu test trùng train</td><td>Tải tự do, CC BY-NC 4.0</td><td>Không có</td><td>Lõi cho EE</td></tr>
+<tr><td><a href="https://aclanthology.org/2024.paclic-1.59">VHE</a></td><td>Event extraction, văn bản lịch sử</td><td>GPT gán nhãn, người review; κ argument khoảng 58 đến 60</td><td>GitHub, Apache-2.0</td><td>Có, nhiều model</td><td>Ca "gold do LLM gán"</td></tr>
+</tbody>
+</table>
+</div>
+<p>Tiếng Việt hiện không có dataset document-level RE, RE y sinh, RE tài chính, event coreference hay gold Open IE công khai (theo inventory, <code>notes/vn-ie/ner-inventory.md</code> và các báo cáo RE/EE). VNLegalText đã đạt F1 99,4% nên không dùng làm benchmark. Phần tiếng Việt của <a href="https://aclanthology.org/2023.acl-long.237">SREDFM</a> chỉ là silver.</p>
+
+<h2>5. Thiết kế thí nghiệm</h2>
+<p>Ý tưởng chính: sinh prediction một lần, lưu cố định, rồi chấm lại dưới mọi tổ hợp knob. Phần chấm chỉ tốn CPU, nên số knob có thể nhiều mà chi phí không tăng.</p>
+<p><b>Hệ thống.</b> Encoder fine-tune (PhoBERT-base, PhoBERT-large, ViDeBERTa, XLM-R) với 5 seed; LLM mở 7 đến 8B chạy 4-bit trên T4 (Qwen, Llama, một model tiếng Việt như Vistral hoặc SeaLLM) với hai output format; hai model API với hai format. Tổng khoảng 16 hệ thống trên mỗi dataset lõi.</p>
+<p><b>Knob.</b> Matcher; phiên bản gold (gốc và bản phân xử lại trên tập con); test đầy đủ so với test chỉ gồm entity chưa thấy; output format; xử lý output hỏng (bỏ, tính sai, sửa lại); post-processing chỉ áp cho LLM; micro/macro F1. Bốn knob riêng của tiếng Việt: đơn vị chấm (word hay syllable) và segmenter tự động so với gold segmentation; chuẩn hoá NFC/NFD; vị trí dấu thanh; cách ghép subword về span.</p>
+<p><b>Thống kê.</b> Paired bootstrap và permutation test có hiệu chỉnh Holm; báo cặp đảo xếp hạng chỉ khi khoảng tin cậy không chồng lên nhau; Kendall τ giữa các bảng xếp hạng. Số cặp đảo dự kiến đo được tiền đăng ký trước khi chạy.</p>
+<p><b>Annotation.</b> Khoảng 1.000 cặp prediction-gold, hai annotator cộng một người phân xử, mục tiêu κ ít nhất 0,8; dùng cho RQ4 và bản gold phân xử lại.</p>
+<p><b>Ngôn ngữ thứ hai.</b> Một bộ NER tiếng Thái hoặc tiếng Trung có cả bản segment và bản thô, chạy cùng harness cho RQ2. Bộ cụ thể chọn sau khi kiểm license.</p>
+<p class="note">Chi tiết đầy đủ: <code>notes/vn-ie/protocol.md</code>.</p>
+
+<h2>6. Chi phí và thời gian</h2>
+<p>Ước lượng 45 đến 235 GPU-giờ trên Kaggle T4 (khoảng rộng vì chưa biết vLLM có chạy ổn trên T4 không; nếu không thì dùng transformers và chậm hơn), API khoảng 60 đến 200 USD với giá phải kiểm lại vào ngày chạy, 20 đến 30 giờ công mỗi annotator. Khoảng 8 tuần làm việc. Vì đến hết tháng 1/2027 còn bận shared task, lịch hợp lý là pilot cuối tháng 1, thí nghiệm chính tháng 2 và 3, viết bài tháng 4, nộp tháng 4 hoặc 5/2027.</p>
+
+<h2>7. Đóng góp dự kiến và nơi nộp</h2>
+<p>Một harness đánh giá công khai cho IE tiếng Việt với contract được khai báo tường minh; baseline LLM đầu tiên trên VLSP 2020 RelEx và BKEE dưới contract thống nhất; số đo về mức kết luận thay đổi theo từng knob, với RQ2 là phát hiện có giá trị ngoài tiếng Việt; tập gold phân xử lại (phát hành dạng diff nếu license không cho phân phối lại) và tập đánh giá matcher của người.</p>
+<p>Tạp chí đích: Language Resources and Evaluation (Linguistics and Language Q1, Computer Science Applications Q2, verified) vì hợp với bài resource cộng evaluation; dự phòng ACM TALLIP (Q2, verified). Nếu muốn kênh nhanh hơn, có thể nộp ARR trước rồi mở rộng thành bài tạp chí.</p>
+
+<h2>8. Điểm dừng tuần 1 và rủi ro</h2>
+<p>Trước khi đầu tư annotation, chạy một thí nghiệm go/no-go trên PhoNER_COVID19 với PhoBERT và một LLM 7B: chấm lại dưới các knob tiếng Việt. Nếu các knob này chỉ làm F1 đổi dưới khoảng 0,5 điểm và không đảo cặp nào, bỏ RQ2 làm trọng tâm và chuyển sang RQ3 cùng phần EE (BKEE, VHE). Đồng thời chấm lại thiết lập BHASA dưới contract thống nhất để làm ví dụ mở đầu.</p>
+<ul>
+<li>Encoder có thể hơn LLM quá xa (En-ViMedNER báo chênh 17,31 F1) nên không có cặp đảo giữa hai họ model; khi đó kết quả chuyển sang mức chênh và nguồn gốc của nó (RQ3).</li>
+<li>PhoNER công khai từ 2021 nên có thể đã nằm trong dữ liệu pretraining của LLM; "test sạch" theo train chưa chắc sạch với LLM. Cần một phép kiểm contamination.</li>
+<li>License: PhoNER cấm phân phối lại bản sửa; VLSP cần ký thỏa thuận; BKEE là non-commercial.</li>
+<li>Cửa sổ novelty hẹp: các bài "evaluation contract" tiếng Anh mới ra tháng 9 đến 11/2026; ở Việt Nam các nhóm gần nhất là VinUni (Dung D. Le), HUST (nhóm BKEE), VNU (nhóm giữ dữ liệu VLSP), và nhóm ViWordFormer ở UIT (Ngan Nguyen) vì giao với trục segmentation. Nên đăng preprint sớm.</li>
+<li>Finding âm tính (kết luận không đổi) khó bán; tiền đăng ký giúp biến nó thành kết quả có giá trị.</li>
+</ul>
+
+<h2>9. Việc cần người dùng làm</h2>
+<ol>
+<li>Ký user agreement VLSP cho NER 2016/2018/2021 và RelEx 2020 (<a href="https://vlsp.org.vn/resources">vlsp.org.vn/resources</a>).</li>
+<li>Hỏi VinAI về việc phát hành diff hoặc bản phân xử lại của PhoNER_COVID19.</li>
+<li>Chọn hai annotator biết guideline VLSP; cân nhắc mời nhóm NLP UIT cùng làm, vì nhóm có kinh nghiệm dataset tiếng Việt và giao với trục segmentation.</li>
+<li>Xác nhận lịch: pilot cuối tháng 1/2027 sau khi xong shared task.</li>
+</ol>
+
+<h2>10. Giới hạn của đợt khảo sát</h2>
+<p>DBLP, Semantic Scholar và OpenAlex bị chặn hoặc hết quota nên forward citation chưa đầy đủ; mục lục các hội nghị IEEE trong nước (RIVF, KSE, MAPR, SoICT) chỉ được tìm theo keyword; trang VLSP 2024 trả 404. Kết quả LLM của MEGA trên WikiANN-vi và điểm từng model của En-ViMedNER mới thấy qua bảng hoặc snippet, cần đối chiếu lại trước khi trích.</p>
+</div>

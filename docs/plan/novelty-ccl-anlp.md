@@ -1,0 +1,76 @@
+# Novelty search có chủ đích ở CCL và ANLP: trục căn ranh giới và trục P1
+
+Ngày: 2026-12-17. Người yêu cầu: Kiet Nguyen. Lượt này bù chỗ hở mà `novelty-pillars.md` ghi lại: trục căn ranh giới (P2) được kết luận "open, bằng chứng trung bình về phạm vi, yếu về độ sâu" nhưng chưa duyệt proceedings CCL (Trung Quốc) và ANLP 年次大会 (Nhật). Mục tiêu là tìm killer. Chưa ghi gì vào topic card trong `research-radar`.
+
+Câu hỏi được kiểm: khi so NER/IE giữa hai paradigm (encoder + head phân loại hoặc sequence labeling, so với generation bằng LLM hoặc seq2seq), việc chọn đơn vị căn ranh giới khi chấm (word đã tách so với character/syllable, gold segmentation so với segmenter tự động, cách căn output sinh tự do về span của input) làm F1 và thứ hạng model thay đổi bao nhiêu.
+
+Quy ước venue như các note trước: `verified` là đã mở trang ACL Anthology, trang proceedings anlp.jp hoặc trang J-STAGE của bài; `per arXiv comment`; `arXiv-only`; `unverified`. ANLP 年次大会 là hội nghị trong nước, không bình duyệt toàn văn; Journal of Natural Language Processing (自然言語処理) có bình duyệt.
+
+## Phạm vi đã duyệt
+
+**CCL trên ACL Anthology.** Trang venue (https://aclanthology.org/venues/ccl/) chỉ có volume tới 2025: 2023.ccl-1 đến 2023.ccl-4, 2024.ccl-1 đến 2024.ccl-3, 2025.ccl-1 và 2025.ccl-2. CCL 2026 chưa có trên Anthology tại thời điểm duyệt, nên không phủ được. Đã tải trang của cả chín volume, tách được 435 bài kèm title và abstract (433 bài có abstract; abstract các bài 2025 phần lớn chỉ có tiếng Trung). Lọc bằng keyword tiếng Trung và tiếng Anh trên cả title lẫn abstract (实体, 抽取, 命名, 序列标注, 分词, 边界, 切分, 字符, 大模型, 大语言, 生成式, 评测, entity, extraction, segmentation, boundary, LLM, generative...), rồi đọc tay khoảng 25 abstract. Đọc full text ba bài gần nhất: 2025.ccl-1.9, 2025.ccl-2.56, 2025.ccl-2.58. Giới hạn: CCL còn một nhánh xuất bản qua 中文信息学报 (Journal of Chinese Information Processing) mà lượt này không duyệt.
+
+**ANLP 年次大会.** Trang mục lục 2024 (第30回), 2025 (第31回), 2026 (第32回) tại https://www.anlp.jp/proceedings/annual_meeting/ đều mở được; tách được 599, 777 và 797 title (khớp số PDF trên mỗi trang). ANLP không có abstract trên trang mục lục, nên lọc bằng title với keyword 固有表現, 情報抽出, 抽出, 単語分割, 形態素, 系列ラベリング, 関係抽出, トークナイ, スパン, 境界, NER, entity, extraction, segmentation. Khoảng 150 title khớp; đã đọc tay toàn bộ danh sách này và tải PDF 21 bài gần nhất (2024: A3-5, D3-2, C11-1, C8-5; 2025: A2-4, D1-2, P5-23, P6-6, P6-14, B7-1, Q10-4, Q10-21, Q10-19; 2026: B1-18, B3-17, Q3-8, C6-9, B7-2, C5-11, B8-20, C6-3), đọc phần 概要 và grep phần đánh giá (一致, 文字単位, 単語単位, 形態素, 位置, 境界, オフセット). Giới hạn: bài nào có title không chứa các từ trên (ví dụ chỉ ghi tên dataset) sẽ lọt.
+
+**Journal of Natural Language Processing trên J-STAGE.** Mục lục 12 số từ Vol. 31 số 1 (2024) tới Vol. 33 số 4 (2026), lọc theo title. Chỉ một bài đáng đọc toàn văn (32_1103).
+
+**Phần mở rộng.** WebSearch tiếng Anh và tiếng Trung về ChatGPT/LLM cho Chinese NER và về tiêu chí matching; mở trang arXiv của 2305.14450 và 2406.02079; WebSearch tiếng Anh về Thai NER với LLM (LST20, ThaiNER, iSAI-NLP, JCSSE). Proceedings iSAI-NLP và JCSSE không duyệt mục lục được trong thời gian này (chỉ phủ bằng search). Kiểm license dataset qua GitHub API (UniversalNER), Hugging Face (LST20, ThaiNER v2.2).
+
+Không trang hay PDF nào trong lượt này chứa câu chỉ dẫn nhắm vào AI.
+
+## Paper gần nhất
+
+| Title (dịch nếu cần) | Link | Năm | Venue (trạng thái) | Trùng ở đâu | Khác ở đâu |
+|---|---|---|---|---|---|
+| 生成モデルは医療テキストの固有表現抽出に使えるか？ (Can generative models be used for NER on medical text?) | https://www.anlp.jp/proceedings/annual_meeting/2024/pdf_dir/C11-1.pdf | 2024 | ANLP 2024, C11-1 (verified) | Tiếng Nhật, so LLM sinh (GPT-4, ELYZA Llama-2) với BERT fine-tune trên MedTxt-CR. Chấm bằng hai tiêu chí Exact và Partial; tác giả ghi rõ bỏ thông tin vị trí khi chấm vì LLM khó sinh vị trí, chấm trên tập entity, và nhận xét rằng Exact dễ bất lợi cho LLM sinh ít mẫu vì lệch ranh giới theo guideline | Không đổi đơn vị căn (ký tự, morpheme); cả hai model đều chấm không vị trí; khác backbone; không đếm đảo thứ hạng |
+| 基于大语言模型的中文医学命名实体识别 (LLM-based Chinese medical NER) | https://aclanthology.org/2025.ccl-1.9/ | 2025 | CCL 2025 (verified) | Cùng backbone GLM4-9B-Chat, so bốn format output (JSON có index, HTML, index, ký hiệu chèn inline). Theo bảng trong PDF, F1 dao động từ 0.7030 tới 0.7615 trên CMeEE-V2 và từ 0.8287 tới 0.8649 trên CCKS2019 chỉ do format; JSON có số index kém vì LLM sinh sai vị trí. Khoảng 50% lỗi ranh giới nằm trong 2 token. Thêm một bộ lọc ứng viên cùng GLM4 ở dạng head phân loại (LLM-CLS) so với dạng tự hồi quy (LLM-CAUSAL), LLM-CLS hơn | Đổi format output, không đổi đơn vị chấm; không có encoder tagger cùng bảng; tập test là 500 câu lấy từ dev; không phân tích thứ hạng |
+| 固有表現抽出における大規模言語モデルのLoRAファインチューニングの学習設定の調査 (LoRA settings for LLM NER) | https://www.anlp.jp/proceedings/annual_meeting/2024/pdf_dir/A3-5.pdf | 2024 | ANLP 2024, A3-5 (verified) | So hai cách cho LLM làm NER: chèn tag inline (@@ ... ##) vào câu so với liệt kê entity; tagging tốt hơn | Biomedical tiếng Anh; không đổi đơn vị chấm; không cùng backbone với encoder |
+| 大規模言語モデルによる日本語診療テキストからの人名抽出 (Person-name extraction from Japanese clinical text with LLMs) | https://www.anlp.jp/proceedings/annual_meeting/2026/pdf_dir/Q3-8.pdf | 2026 | ANLP 2026, Q3-8 (verified) | ModernBERT-Japanese fine-tune so với LLM zero-shot. Output LLM được căn lại về input bằng string matching, chuỗi lặp thì đoán theo ngữ cảnh trái phải, rồi chấm exact match trên span ký tự. Theo abstract, BERT F1 0.971 toàn tập nhưng LLM hơn BERT trên tên chưa thấy (0.899 so với 0.876) | Thủ tục căn chỉ là bước kỹ thuật, không đo ảnh hưởng của nó; một loại entity; khác backbone |
+| 場所参照表現抽出における言語モデルの時代横断型評価 (Cross-era evaluation of LMs for location reference extraction) | https://www.jstage.jst.go.jp/article/jnlp/32/4/32_1103/_article/-char/ja | 2025 | 自然言語処理 Vol. 32 No. 4 (verified trên J-STAGE) | BERT và RoBERTa mức ký tự gán BIO trên từng ký tự, so với Llama-3 ELYZA và Swallow 8B instruction-tuned bằng QLoRA sinh output, ba seed, ba thời kỳ văn bản | Khác backbone; không phân tích đơn vị căn hay contract chấm |
+| 固有表現抽出におけるタスク特化型BERTと大規模言語モデルの性能比較と実用性評価 (BERT vs LLM for NER, practicality) | https://www.anlp.jp/proceedings/annual_meeting/2025/pdf_dir/A2-4.pdf | 2025 | ANLP 2025, A2-4 (verified) | BERT fine-tune so với Gemini few-shot và fine-tune, theo abstract BERT fine-tune cao nhất | Dataset nội bộ; khác backbone; không bàn tiêu chí căn |
+| Transformerデコーダモデルを利用した日本語意味役割において，特徴量抽出位置およびAttention Maskの形状が与える影響 (Feature position and attention-mask shape for decoder-based Japanese SRL) | https://www.anlp.jp/proceedings/annual_meeting/2025/pdf_dir/D1-2.pdf | 2025 | ANLP 2025, D1-2 (verified) | Biến decoder thành tagger CRF/BIO và đổi attention mask, tương tự Dukić và Šnajder 2024 nhưng cho tiếng Nhật | SRL, không có nhánh generation cùng backbone |
+| サブワード系列の変化が固有表現抽出に与える影響の調査 (Effect of subword-sequence variation on NER) | https://www.anlp.jp/proceedings/annual_meeting/2024/pdf_dir/D3-2.pdf | 2024 | ANLP 2024, D3-2 (verified) | Đơn vị đầu vào (cách tách subword) làm đổi dự đoán NER | Đơn vị phía input của encoder, không phải đơn vị chấm; không có LLM sinh |
+| System Report for CCL25-Eval Task 12: Surpassing LLMs with a Simple Pipeline for Mandarin Spoken Entity-Relation Extraction | https://aclanthology.org/2025.ccl-2.56/ | 2025 | CCL 2025 Eval (verified) | Span-based joint ERE sau ASR thắng Qwen2-Audio 7B (bảng: Qwen2-Audio F1 0.46) trên cùng task; chấm triple exact match (overview 2025.ccl-2.58 ghi strict match) | Đầu vào là giọng nói; so hệ thống, không kiểm soát backbone |
+| An Empirical Study on Information Extraction using Large Language Models (bản v1: Is Information Extraction Solved by ChatGPT?) | https://arxiv.org/abs/2305.14450 | 2023 | arXiv-only (comment không ghi venue) | Bản v1 đề xuất soft-matching vì strict span matching bất lợi cho output kiểu chat; liệt kê lỗi lệch offset và span chứa hoặc bị chứa trong span gold | Tiếng Anh; bản v2 quay lại strict match; không so encoder cùng backbone, không đổi đơn vị |
+| Assessing the Performance of Chinese Open Source Large Language Models in Information Extraction Tasks | https://arxiv.org/abs/2406.02079 | 2024 | arXiv-only | LLM Trung (ChatGLM3, Qwen, Baichuan2) và ChatGPT trên MSRA, Weibo, DuIE2.0, DuEE1.0. Theo bản HTML, NER chấm đúng khi tên entity và type khớp, không dùng offset; riêng DuEE chấm mức ký tự | Zero/few-shot, không có encoder baseline, không bàn ảnh hưởng tiêu chí |
+| Chinese NER Using Lattice LSTM | https://aclanthology.org/P18-1144/ | 2018 | ACL 2018 (verified) | Báo cáo baseline word-based dưới gold seg, auto seg và no seg trên OntoNotes Chinese: tiền lệ rằng nguồn segmentation đổi F1 của tagger | Thời tiền LLM; segmentation ở phía input của model, không phải ở phía chấm output sinh |
+
+Đã đọc nhưng loại: CCL 2024.ccl-1.73 (độ bền mức câu của Chinese NER Transformer, không LLM), 2024.ccl-1.86 MFE-NER (thay thế ký tự), 2024.ccl-1.29 Flat-Lattice-CNN, 2025.ccl-1.34 LLM-MedNER (LLM chỉ sinh đặc trưng cho MacBERT), 2025.ccl-1.20 (multitask LLM cổ văn), các system report GuNER 2023 và CHED 2024; ANLP 2025 P6-6 (Anchoring cho generative RE), P5-23 (偽針 test cho IE, chấm bằng string matching), B7-1 (Self-Reflection GPT-4o cho NER), Q10-21, Q10-4, P6-14, 2026 B3-17 (độ mịn khái niệm ENE), 2026 C6-9 (phân tích tuple-level, tiếng Anh). Không bài nào đổi đơn vị chấm.
+
+Thái: không tìm thấy bài nào đánh giá LLM sinh cho NER tiếng Thái trên LST20 hay ThaiNER, kể cả qua search hướng iSAI-NLP và JCSSE. Hai search trả về các report Typhoon, OpenThaiGPT và các benchmark Thai cho LLM, tất cả đều không có NER, cộng với BHASA (đã ghi ở note trước).
+
+## Kết luận cập nhật
+
+### Trục căn ranh giới
+
+Kết luận: **open, nhưng có partial overlap ở mức ý tưởng**. Bằng chứng: **trung bình về phạm vi** (giờ đã phủ toàn bộ CCL 2023 đến 2025 trên Anthology, toàn bộ title ANLP 2024 đến 2026 và JNLP 2024 đến 2026), **trung bình về độ sâu ở tiếng Nhật và tiếng Trung**, vẫn yếu với tiếng Thái.
+
+Không bài nào trong CCL, ANLP hay JNLP đo việc chọn đơn vị căn (character, word theo gold segmentation, word theo segmenter tự động) làm thay đổi F1 hay thứ hạng giữa tagger và LLM sinh. Điều đã có là ba mảnh mà reviewer có thể ghép lại để nói "đã biết". Thứ nhất, cộng đồng Nhật và Trung đều đã gặp vấn đề căn output sinh về input và mỗi bài tự chọn một cách xử lý: ANLP 2024 C11-1 bỏ hẳn vị trí và chấm trên tập string với Exact và Partial, ANLP 2026 Q3-8 căn string về span ký tự bằng heuristic, arXiv 2406.02079 chấm theo tên + type. Không ai so các lựa chọn này với nhau trên cùng prediction. Thứ hai, đã có bằng chứng rằng tiêu chí khớp làm đổi điểm của LLM: C11-1 nói thẳng Exact bất lợi cho LLM sinh, và bản v1 của 2305.14450 dựng soft-matching vì cùng lý do. Thứ ba, đã có bằng chứng rằng format output đổi F1 trên cùng backbone: CCL 2025.ccl-1.9 cho biên độ khoảng 5.9 điểm F1 trên CMeEE-V2 chỉ do format, và ANLP 2024 A3-5 thấy chèn tag inline tốt hơn liệt kê entity. Cả hai cùng hướng: format chép lại input thắng format phải sinh vị trí hay chuỗi tách rời.
+
+Hệ quả: claim "đơn vị chấm và cách căn ảnh hưởng tới kết quả" sẽ không gây bất ngờ và phải trích các bài trên. Phần còn mới là phép đo có hệ thống trên cùng một bảng prediction: nhiều contract căn (syllable hoặc character, word theo gold segmentation, word theo segmenter tự động, string-set kiểu C11-1), áp cho cả tagger lẫn LLM sinh, rồi đếm số cặp model đảo thứ hạng và tách phần khoảng cách paradigm do căn ranh giới. Chưa thấy ai làm việc này ở tiếng Trung, Nhật, Thái hay Việt. Nên đưa format output (inline tag so với list so với index) vào như một trục phụ có trích 2025.ccl-1.9 và A3-5, không claim là phát hiện.
+
+### Trục P1 (generation so với classification cùng backbone)
+
+Kết luận giữ nguyên: K2 (cùng decoder LLM, head phân loại so với sinh) **killed ở tiếng Anh, bằng chứng mạnh**; K1 (cùng checkpoint encoder-decoder kiểu T5) **open, bằng chứng yếu đến trung bình**. CCL và ANLP không có bài nào giết K1. Với tiếng Trung và Nhật, mọi phép so NER giữa encoder và LLM sinh tìm thấy đều khác backbone (C11-1, A2-4, Q3-8, JNLP 32_1103, 2025.ccl-2.56). Có hai mảnh cùng backbone nhưng lệch task: ANLP 2025 D1-2 biến decoder thành tagger cho SRL tiếng Nhật (không có nhánh sinh), và CCL 2025.ccl-1.9 so head phân loại với dạng tự hồi quy trên cùng GLM4 cho một bộ lọc ứng viên (không phải NER đầy đủ). Mảnh sau nên trích như bằng chứng phụ rằng head phân loại trên LLM thắng dạng sinh ở bước kiểm tra ranh giới, đúng chiều với Dukić và Šnajder 2024 và ngược chiều SIFT 2025.
+
+### Tổng hợp
+
+| Trục | Kết luận | Mức bằng chứng | Paper gần nhất từ lượt này |
+|---|---|---|---|
+| Căn ranh giới khi chấm output sinh, đo ảnh hưởng tới F1 và thứ hạng | Open (partial overlap ở mức ý tưởng) | Trung bình về phạm vi và độ sâu cho Trung, Nhật; yếu cho Thái | ANLP 2024 C11-1; CCL 2025.ccl-1.9; ANLP 2026 Q3-8; 2305.14450 v1 |
+| P1 K2 | Killed ở tiếng Anh (không đổi) | Mạnh | Không thêm bài mới cùng backbone cho NER |
+| P1 K1 | Open (không đổi) | Yếu đến trung bình | Không có |
+
+## Dataset gợi ý cho ngôn ngữ thứ hai
+
+**UNER Chinese-GSDSIMP** (và Chinese-GSD bản phồn thể): https://github.com/UniversalNER/UNER_Chinese-GSDSIMP. Đây là lựa chọn tốt nhất cho trục ranh giới. File `.iob2` giữ dòng `# text` chứa câu thô không tách từ và token là word theo gold segmentation của UD_Chinese-GSDSimp, nên dựng được cả ba contract (character, gold word, word theo segmenter tự động như jieba hoặc pkuseg) từ cùng một gold. Đã đếm: 3,997 câu train, 500 dev, 500 test; test có 763 entity bắt đầu bằng B-. License CC BY-SA 4.0 (file LICENSE.txt trong repo). Paper: Universal NER, NAACL 2024 (https://aclanthology.org/2024.naacl-long.243/, verified). Nhược điểm: chỉ ba type PER, ORG, LOC và kích thước nhỏ; constrained tagging (2610.28922) có thể đã dùng nó, nên phải trích.
+
+**ThaiNER v2.2** (PyThaiNLP): https://huggingface.co/datasets/pythainlp/thainer-corpus-v2.2. License CC BY 3.0, khoảng 7.3k dòng chia train, validation, test; token đã tách, khoảng trắng được giữ làm token riêng nên ghép lại được văn bản thô. Chưa xác định được segmentation là thủ công hay bằng newmm, cần đọc tài liệu Zenodo trước khi dùng làm "gold segmentation".
+
+**LST20** (NECTEC): https://huggingface.co/datasets/lst-nectec/lst20. Có lớp word boundary thủ công và NER trên cùng corpus tin tức, khoảng 3.16 triệu word và 288k entity, đúng loại dữ liệu cần cho so sánh gold segmentation với segmenter tự động. License cho phép dùng miễn phí cho nghiên cứu phi thương mại nhưng cấm chỉnh sửa và phân phối lại nếu chưa được phép, và phải tải tay từ AI for Thai. Dùng được cho thí nghiệm, nhưng không phát hành được bản dữ liệu đã chuyển đổi, nên kém hơn UNER về khả năng tái lập.
+
+Không gợi ý OntoNotes Chinese (license LDC trả phí). MSRA, Weibo, Resume thường được dùng ở dạng gán nhãn mức ký tự và license của bản phổ biến không rõ, nên không dùng làm nguồn gold segmentation.
+
+## Việc nên làm tiếp
+
+Duyệt 中文信息学报 2024 đến 2026 và CCL 2026 khi lên Anthology; duyệt mục lục iSAI-NLP 2024 và 2025 trên IEEE Xplore; đọc toàn văn constrained tagging (2610.28922) để xác định nó có chạy trên UNER Chinese hay không, vì nếu có thì nó là bài phải so trực tiếp khi dùng UNER Chinese.
