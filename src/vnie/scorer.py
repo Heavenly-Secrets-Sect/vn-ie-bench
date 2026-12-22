@@ -22,7 +22,7 @@ def read_jsonl(path):
 def _spans(row, contract):
     gold = [tuple(s) for s in row["gold_spans"]]
     status = row.get("parse_status", "ok")
-    not_in_input = 0
+    unplaced = []
     usable = status == "ok" or (status == "copy_mismatch" and contract.copy_mismatch == "mentions")
     if not usable:
         pred = []
@@ -31,9 +31,10 @@ def _spans(row, contract):
     else:
         placed = align_mentions(row["tokens_syllable"], [tuple(m) for m in row.get("pred_mentions", [])],
                                 contract.unicode, contract.tone)
-        not_in_input = sum(1 for p in placed if p is None)
+        mentions = [tuple(m) for m in row.get("pred_mentions", [])]
+        unplaced = sorted({m for m, p in zip(mentions, placed) if p is None})  # distinct (text, type)
         pred = [p for p in placed if p is not None]
-    return gold, pred, ("ok" if usable else status), not_in_input
+    return gold, pred, ("ok" if usable else status), unplaced
 
 
 def _to_unit(spans, row, contract):
@@ -58,13 +59,16 @@ def score(rows, contract):
     tp, fp, fn = Counter(), Counter(), Counter()
     conflicts_gold = conflicts_pred = not_in_input = invalid_rows = dropped = 0
     for row in rows:
-        gold, pred, status, nii = _spans(row, contract)
+        gold, pred, status, unplaced = _spans(row, contract)
         if status != "ok":
             invalid_rows += 1
             if contract.invalid == "drop":
                 dropped += 1
                 continue
-        not_in_input += nii
+        not_in_input += len(unplaced)
+        if contract.unplaced == "fp":
+            for _, typ in unplaced:
+                fp[typ] += 1
         g, bg = _to_unit(gold, row, contract)
         p, bp = _to_unit(pred, row, contract)
         conflicts_gold += bg

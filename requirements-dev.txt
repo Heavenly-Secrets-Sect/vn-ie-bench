@@ -1,4 +1,9 @@
-# Versions the tests were run with (2026-12-22, Python 3.13 on macOS); the scorer itself only needs pyyaml.
+# Versions the tests and CPU smoke runs used (2026-12-22, Python 3.13, macOS arm64).
+# The Kaggle image will have its own torch/transformers; the code probes tokenizer special tokens and falls back to
+# tokenizer.json so it does not depend on one transformers version, but pin what the real runs used in run_config.json.
 pyyaml==6.0.5
 pytest==9.2.0
 seqeval==1.2.2
+torch==2.16.0
+transformers==5.27.1
+sentencepiece==0.2.3

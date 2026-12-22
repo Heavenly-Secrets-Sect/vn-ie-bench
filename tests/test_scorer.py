@@ -100,7 +100,17 @@ def test_word_unit_requires_aligned_words():
 def test_mentions_aligned_under_contract():
     row = {"id": 0, "tokens_syllable": ["Phước", "Hoà", "ở", "đây"], "gold_spans": [[0, 2, "LOC"]],
            "pred_mentions": [["Phước Hòa", "LOC"], ["Huế", "LOC"]]}
-    keep = score([row], Contract(tone="keep"))
-    old = score([row], Contract(tone="old"))
+    keep = score([row], Contract(tone="keep", unplaced="drop"))
+    old = score([row], Contract(tone="old", unplaced="drop"))
     assert keep["micro"]["tp"] == 0 and keep["mentions_not_in_input"] == 2
     assert old["micro"]["tp"] == 1 and old["mentions_not_in_input"] == 1
+
+
+def test_unplaced_mentions_count_as_false_positives_by_default():
+    row = {"id": 0, "tokens_syllable": ["Hà", "Nội"], "gold_spans": [[0, 2, "LOC"]],
+           "pred_mentions": [["Hà Nội", "LOC"], ["Huế", "LOC"], ["Huế", "LOC"]]}
+    fp_mode = score([row], Contract())
+    drop = score([row], Contract(unplaced="drop"))
+    assert (fp_mode["micro"]["tp"], fp_mode["micro"]["fp"]) == (1, 1)  # the same unplaced (text, type) counts once
+    assert (drop["micro"]["tp"], drop["micro"]["fp"]) == (1, 0)
+    assert fp_mode["f1"] < drop["f1"]
