@@ -44,6 +44,8 @@ Pilot không phải thực nghiệm chính. Nó trả lời những câu mà thi
 
 Số lượng T-job: 4 hệ × 3 seed = 12 job trên T4. Ước lượng chưa đo: mỗi job khoảng 0,5 đến 1,5 giờ, tổng khoảng 10 đến 20 GPU-giờ T4, dưới 58 giờ quota còn lại. Hệ T4 (ViT5, PhoBERT-large, XLM-R-large) đủ cho K1 và neo reproduce; hệ 7B phải đợi RTX.
 
+**Yêu cầu cho hệ có constrained decoding (G1c, G6), nếu chạy:** ràng buộc phải xử lý lệch tokenization ở mức byte (automaton trên chuỗi byte của input, cho phép mọi cách tokenize của mọi chuỗi con). Dấu tiếng Việt là ký tự nhiều byte, nên ràng buộc theo chuỗi token của chính input sẽ chặn nhầm output hợp lệ và làm baseline yếu giả; nguồn: Copying Verbatim Is Not Trivial (arXiv 2612.28536, arXiv-only), đo exact match SQuAD rơi từ 47,4 xuống 15,2 khi bỏ qua lệch tokenization. Cổng riêng cho hệ này: tỉ lệ entity nằm trong câu phải ở gần 100% và F1 có và không ràng buộc được báo cạnh nhau.
+
 **Run của pilot không dùng làm run chính của bài** (quy tắc một run set mỗi model). Nếu cấu hình pilot trùng cấu hình cuối và bạn muốn tái dùng, phải quyết định bằng văn bản trước khi có test.
 
 ## 4. Quy tắc go/no-go (ghi trước)
