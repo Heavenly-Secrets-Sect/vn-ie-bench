@@ -29,6 +29,8 @@ SYSTEMS = {
     "g1_vit5": {"script": "train_seq2seq.py", "model": "vit5-base", "est_hours": 1.0,
                 "args": ["--format", "inline", "--style", "square", "--epochs", "15", "--lr", "1e-4", "--batch-size", "16"]},
 }
+HF_IDS = {"phobert-large": "vinai/phobert-large", "xlm-roberta-large": "FacebookAI/xlm-roberta-large", "vit5-base": "VietAI/vit5-base"}
+PHONER_GIT = "https://github.com/VinAIResearch/PhoNER_COVID19"
 MODEL_TOKENS = {"phobert-large": ("phobert", "large"), "xlm-roberta-large": ("xlm", "large"), "vit5-base": ("vit5",)}
 
 
@@ -43,24 +45,37 @@ def find_dir(base, has, tokens=(), depth=8):
     return None
 
 
-def resolve_model(key, input_dir="/kaggle/input"):
+def resolve_model(key, input_dir="/kaggle/input", online=False):
+    """Order: MODEL_<KEY> env, a folder attached under /kaggle/input, then (online only) the Hugging Face id."""
     env = os.environ.get("MODEL_" + key.upper().replace("-", "_"))
     if env:
         return env
     found = find_dir(input_dir, "config.json", MODEL_TOKENS[key])
-    if not found:
-        raise FileNotFoundError(f"model '{key}' not found under {input_dir} (attach it to the notebook; see kaggle-run.yml offline.models)")
-    return str(found)
+    if found:
+        return str(found)
+    if online:
+        return HF_IDS[key]  # gated checkpoints (PhoBERT-large) need HF_TOKEN in the environment
+    raise FileNotFoundError(f"model '{key}' not found under {input_dir} (attach it to the notebook; see kaggle-run.yml offline.models)")
 
 
-def resolve_data(input_dir="/kaggle/input"):
+def download_phoner(dest):
+    """Official source, fetched by whoever runs the session and so under VinAI's terms (research only, no redistribution)."""
+    dest = Path(dest)
+    if not (dest / "data" / "syllable").exists():
+        subprocess.run(["git", "clone", "--depth", "1", PHONER_GIT, str(dest)], check=True)
+    return str(dest / "data")
+
+
+def resolve_data(input_dir="/kaggle/input", online=False, download_dir=None):
     found = find_dir(input_dir, "train_syllable.conll")
     if found:
         return str(found.parent)  # the folder that holds syllable/ and word/
     local = ROOT / "data" / "kaggle_upload" / "phoner-covid19"
     if local.exists():
         return str(local)
-    raise FileNotFoundError("PhoNER_COVID19 not found: attach the private dataset kit2003/vn-ie-phoner-covid19")
+    if online:
+        return download_phoner(download_dir or (Path(os.environ.get("TMPDIR", "/tmp")) / "PhoNER_COVID19"))
+    raise FileNotFoundError("PhoNER_COVID19 not found: attach the private dataset kit2003/vn-ie-phoner-covid19, or run with --online")
 
 
 def job_command(job, data_root, out_root, model_path):
@@ -89,6 +104,7 @@ def main():
     ap.add_argument("--session", type=int, required=True)
     ap.add_argument("--budget-hours", type=float, default=None)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--online", action="store_true", help="Internet is on: fall back to Hugging Face for models and to the official GitHub repo for PhoNER")
     ap.add_argument("--plan", default=str(ROOT / "experiments" / "run_plan.json"))
     a = ap.parse_args()
     plan = json.load(open(a.plan, encoding="utf-8"))
@@ -116,7 +132,7 @@ def main():
     if n_gpu < 1 and not (a.dry_run or os.environ.get("ALLOW_CPU")):
         log("ERROR: no GPU (Settings -> Accelerator -> GPU T4 x2). Stopping instead of training on CPU.")
         sys.exit(1)
-    data_root = resolve_data()
+    data_root = resolve_data(online=a.online)
     log(f"data: {data_root}")
 
     queue, lock, t0 = list(sess["jobs"]), threading.Lock(), time.time()
@@ -134,7 +150,7 @@ def main():
                     failed.append(job)
                     continue
             try:
-                cmd = job_command(job, data_root, out_root, resolve_model(SYSTEMS[job.split(":")[0]]["model"]))
+                cmd = job_command(job, data_root, out_root, resolve_model(SYSTEMS[job.split(":")[0]]["model"], online=a.online))
             except FileNotFoundError as e:
                 log(f"skip {job}: {e}")
                 failed.append(job)
@@ -143,7 +159,9 @@ def main():
             if a.dry_run:
                 log("dry run: " + " ".join(cmd))
                 continue
-            env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(gpu), HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+            env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(gpu))
+            if not a.online:
+                env.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
             j0 = time.time()
             r = subprocess.run(cmd, env=env, cwd=ROOT)
             minutes = (time.time() - j0) / 60

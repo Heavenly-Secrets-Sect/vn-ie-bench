@@ -50,3 +50,15 @@ def test_dry_run_end_to_end(tmp_path, monkeypatch):
                        capture_output=True, text=True, cwd=ROOT)
     assert "session 1 of round pilot1" in r.stdout
     assert "dry run:" in r.stdout and "train_seq2seq.py" in r.stdout
+
+
+def test_online_fallbacks(tmp_path, monkeypatch):
+    assert rs.resolve_model("phobert-large", tmp_path, online=True) == "vinai/phobert-large"
+    with pytest.raises(FileNotFoundError):
+        rs.resolve_model("phobert-large", tmp_path, online=False)
+    called = {}
+    monkeypatch.setattr(rs, "download_phoner", lambda d: called.setdefault("d", str(d)) or str(d))
+    monkeypatch.setattr(rs, "ROOT", tmp_path)  # no local copy of the data in this root
+    assert rs.resolve_data(tmp_path / "none", online=True, download_dir=tmp_path / "dl") == str(tmp_path / "dl")
+    with pytest.raises(FileNotFoundError):
+        rs.resolve_data(tmp_path / "none", online=False)
