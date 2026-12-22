@@ -29,7 +29,7 @@ def _spans(row, contract):
     elif row.get("pred_spans") is not None:
         pred = [tuple(s) for s in row["pred_spans"]]
     else:
-        placed = align_mentions(row["tokens_syllable"], [tuple(m) for m in row.get("pred_mentions", [])],
+        placed = align_mentions(row.get("tokens_aligned") or row["tokens_syllable"], [tuple(m) for m in row.get("pred_mentions", [])],
                                 contract.unicode, contract.tone)
         mentions = [tuple(m) for m in row.get("pred_mentions", [])]
         unplaced = sorted({m for m, p in zip(mentions, placed) if p is None})  # distinct (text, type)

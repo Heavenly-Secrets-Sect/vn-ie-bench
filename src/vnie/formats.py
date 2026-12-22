@@ -1,6 +1,9 @@
 """Output formats for generation systems: serialisers (training targets) and parsers (model output to spans).
 
-Two formats, both flat (no nested entities):
+Two formats, both flat (no nested entities), each with two styles because some vocabularies cannot spell some characters
+(ViT5 maps "<", "{" and "}" to <unk>):
+  inline  style "angle" <TYPE> ... </TYPE>   or style "square" [TYPE] ... [/TYPE]
+  json    style "dict" [{"text": ..., "type": ...}]   or style "pair" [["text", "type"], ...]
 
 inline  the input tokens copied with every entity wrapped in tags, one token or tag per whitespace-separated item:
         "Bệnh nhân ở <LOCATION> Đà Nẵng </LOCATION> ."
@@ -15,7 +18,7 @@ import json
 import re
 from dataclasses import dataclass, field
 
-_TAG = re.compile(r"^<(/?)([^<>\s/]+)>$")
+_TAGS = {"angle": re.compile(r"^<(/?)([^<>\s/]+)>$"), "square": re.compile(r"^\[(/?)([^\[\]\s/]+)\]$")}
 
 
 @dataclass
@@ -29,7 +32,12 @@ class ParseResult:
         self.errors[key] = self.errors.get(key, 0) + 1
 
 
-def format_inline(tokens, spans):
+def _wrap(style, typ, closing=False):
+    slash = "/" if closing else ""
+    return f"<{slash}{typ}>" if style == "angle" else f"[{slash}{typ}]"
+
+
+def format_inline(tokens, spans, style="angle"):
     opens, closes = {}, {}
     last = 0
     for s, e, t in sorted(spans):
@@ -40,24 +48,27 @@ def format_inline(tokens, spans):
     out = []
     for i, tok in enumerate(tokens):
         if i in opens:
-            out.append(f"<{opens[i]}>")
+            out.append(_wrap(style, opens[i]))
         out.append(tok)
         if i in closes:
-            out.append(f"</{closes[i]}>")
+            out.append(_wrap(style, closes[i], closing=True))
     return " ".join(out)
 
 
-def format_json(tokens, spans):
-    items = [{"text": " ".join(tokens[s:e]), "type": t} for s, e, t in sorted(spans)]
+def format_json(tokens, spans, style="dict"):
+    if style == "pair":
+        items = [[" ".join(tokens[s:e]), t] for s, e, t in sorted(spans)]
+    else:
+        items = [{"text": " ".join(tokens[s:e]), "type": t} for s, e, t in sorted(spans)]
     return json.dumps(items, ensure_ascii=False)
 
 
-def parse_inline(text, tokens, inventory=None):
+def parse_inline(text, tokens, inventory=None, style="angle"):
     res = ParseResult("ok")
     plain, spans, mentions = [], [], []
     cur = None  # [type, first_plain_index]
     for item in text.split():
-        m = _TAG.match(item)
+        m = _TAGS[style].match(item)
         if not m:
             plain.append(item)
             continue
@@ -115,6 +126,8 @@ def parse_json(text, inventory=None):
         return res
     mentions = []
     for item in data:
+        if isinstance(item, list) and len(item) == 2:
+            item = {"text": item[0], "type": item[1]}
         if not (isinstance(item, dict) and isinstance(item.get("text"), str) and isinstance(item.get("type"), str)) or not item["text"].strip():
             res.count("bad_item")
         elif inventory is not None and item["type"] not in inventory:
@@ -125,13 +138,14 @@ def parse_json(text, inventory=None):
     return res
 
 
-def prediction_row(sentence, raw_generation, fmt, inventory=None, **extra):
+def prediction_row(sentence, raw_generation, fmt, inventory=None, style=None, aligned_tokens=None, **extra):
     """One predictions.jsonl line (see vnie.runio for the file layout)."""
-    toks = sentence.tokens_syllable
-    r = parse_inline(raw_generation, toks, inventory) if fmt == "inline" else parse_json(raw_generation, inventory)
+    toks = aligned_tokens or sentence.tokens_syllable  # tokens as the model saw them (after the tokenizer's own normalisation)
+    r = parse_inline(raw_generation, toks, inventory, style or "angle") if fmt == "inline" else parse_json(raw_generation, inventory)
     row = {
         "id": sentence.id,
         "tokens_syllable": toks,
+        "tokens_aligned": aligned_tokens,
         "tokens_word": sentence.tokens_word,
         "gold_spans": [[s.start, s.end, s.type] for s in sentence.gold_spans],
         "pred_spans": [list(s) for s in r.spans] if r.spans is not None else None,

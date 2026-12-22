@@ -85,3 +85,22 @@ def test_phoner_gold_roundtrip_all_splits():
                 assert f1 == 1.0, (split, f1)
             else:
                 assert f1 > 0.99, (split, f1)
+
+
+def test_square_inline_and_pair_json_roundtrip():
+    text = format_inline(TOKS, SPANS, style="square")
+    assert text == "Bệnh nhân ở [LOCATION] Đà Nẵng [/LOCATION] và [LOCATION] Hà Nội [/LOCATION] ."
+    r = parse_inline(text, TOKS, INV, style="square")
+    assert r.status == "ok" and r.spans == SPANS
+    assert parse_inline(text, TOKS, INV).spans in ([], None)  # the angle parser does not read square tags
+    pairs = format_json(TOKS, SPANS, style="pair")
+    assert pairs == '[["Đà Nẵng", "LOCATION"], ["Hà Nội", "LOCATION"]]'
+    assert parse_json(pairs, INV).mentions == [("Đà Nẵng", "LOCATION"), ("Hà Nội", "LOCATION")]
+
+
+def test_prediction_row_style():
+    s = sent()
+    row = prediction_row(s, format_inline(TOKS, SPANS, style="square"), "inline", INV, style="square")
+    assert row["parse_status"] == "ok" and score([row], Contract())["f1"] == 1.0
+    row = prediction_row(s, format_json(TOKS, SPANS, style="pair"), "json", INV, style="pair")
+    assert score([row], Contract())["f1"] == 1.0
