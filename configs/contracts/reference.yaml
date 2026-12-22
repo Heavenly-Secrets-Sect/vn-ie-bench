@@ -1,0 +1,9 @@
+# Reference contract: strict span + type match in syllable units, NFC on both sides, tone marks kept,
+# rows that fail to parse count as an empty prediction, micro F1.
+name: reference
+unit: syllable
+unicode: nfc
+tone: keep
+type_agnostic: false
+invalid: empty
+average: micro

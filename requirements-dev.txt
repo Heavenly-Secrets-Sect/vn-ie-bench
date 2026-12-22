@@ -1,0 +1,4 @@
+# Versions the tests were run with (2026-12-22, Python 3.13 on macOS); the scorer itself only needs pyyaml.
+pyyaml==6.0.5
+pytest==9.2.0
+seqeval==1.2.2
