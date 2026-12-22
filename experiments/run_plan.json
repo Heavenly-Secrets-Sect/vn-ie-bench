@@ -1,0 +1,45 @@
+{
+ "round": "pilot1",
+ "rounds": [
+  "pilot1"
+ ],
+ "budget_hours": 11.5,
+ "gpus": 2,
+ "created": "2026-12-22",
+ "_doc": "Pilot of docs/plan/pilot.md: each session is one seed of the four T4-sized systems on PhoNER_COVID19. est_hours is an estimate (1 h per job, two jobs in parallel, plus margin), not measured; hyperparameters in scripts/run_session.py are pilot defaults, not the final protocol.",
+ "sessions": [
+  {
+   "session": 1,
+   "seed": 42,
+   "jobs": [
+    "cr_phobert_large:42",
+    "cr_xlmr_large:42",
+    "c6_vit5:42",
+    "g1_vit5:42"
+   ],
+   "est_hours": 2.5
+  },
+  {
+   "session": 2,
+   "seed": 123,
+   "jobs": [
+    "cr_phobert_large:123",
+    "cr_xlmr_large:123",
+    "c6_vit5:123",
+    "g1_vit5:123"
+   ],
+   "est_hours": 2.5
+  },
+  {
+   "session": 3,
+   "seed": 2024,
+   "jobs": [
+    "cr_phobert_large:2024",
+    "cr_xlmr_large:2024",
+    "c6_vit5:2024",
+    "g1_vit5:2024"
+   ],
+   "est_hours": 2.5
+  }
+ ]
+}

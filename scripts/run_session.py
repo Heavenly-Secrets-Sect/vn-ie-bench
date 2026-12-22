@@ -1,0 +1,170 @@
+"""Run one session of experiments/run_plan.json on a Kaggle T4 x2 (offline) or locally.
+
+    python scripts/run_session.py --session 1 [--budget-hours 9] [--dry-run]
+
+Jobs are "<system>:<seed>". Two workers, one per GPU (CUDA_VISIBLE_DEVICES), take jobs in order; a job is skipped when
+its estimated time no longer fits the budget. After every finished job the results are re-zipped so a cut-off session
+keeps what is done. Model and data folders are found by searching /kaggle/input; nothing is downloaded.
+Hyperparameters below are PILOT DEFAULTS (docs/plan/pilot.md), not the final protocol.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+SYSTEMS = {
+    "cr_phobert_large": {"script": "train_tagger.py", "model": "phobert-large", "est_hours": 1.0,
+                         "args": ["--unit", "word", "--epochs", "30", "--lr", "2e-5", "--batch-size", "16", "--fp16"]},
+    "cr_xlmr_large": {"script": "train_tagger.py", "model": "xlm-roberta-large", "est_hours": 1.0,
+                      "args": ["--unit", "syllable", "--epochs", "30", "--lr", "2e-5", "--batch-size", "16", "--fp16"]},
+    "c6_vit5": {"script": "train_tagger.py", "model": "vit5-base", "est_hours": 0.7,
+                "args": ["--unit", "syllable", "--arch", "t5", "--epochs", "30", "--lr", "5e-5", "--batch-size", "16"]},
+    "g1_vit5": {"script": "train_seq2seq.py", "model": "vit5-base", "est_hours": 1.0,
+                "args": ["--format", "inline", "--style", "square", "--epochs", "15", "--lr", "1e-4", "--batch-size", "16"]},
+}
+MODEL_TOKENS = {"phobert-large": ("phobert", "large"), "xlm-roberta-large": ("xlm", "large"), "vit5-base": ("vit5",)}
+
+
+def find_dir(base, has, tokens=(), depth=8):
+    """First folder under `base` that contains the file `has` and whose path contains every token (case-insensitive)."""
+    base = Path(base)
+    if not base.exists():
+        return None
+    for p in sorted(base.rglob(has)):
+        if len(p.relative_to(base).parts) <= depth and all(t in str(p.parent).lower() for t in tokens):
+            return p.parent
+    return None
+
+
+def resolve_model(key, input_dir="/kaggle/input"):
+    env = os.environ.get("MODEL_" + key.upper().replace("-", "_"))
+    if env:
+        return env
+    found = find_dir(input_dir, "config.json", MODEL_TOKENS[key])
+    if not found:
+        raise FileNotFoundError(f"model '{key}' not found under {input_dir} (attach it to the notebook; see kaggle-run.yml offline.models)")
+    return str(found)
+
+
+def resolve_data(input_dir="/kaggle/input"):
+    found = find_dir(input_dir, "train_syllable.conll")
+    if found:
+        return str(found.parent)  # the folder that holds syllable/ and word/
+    local = ROOT / "data" / "kaggle_upload" / "phoner-covid19"
+    if local.exists():
+        return str(local)
+    raise FileNotFoundError("PhoNER_COVID19 not found: attach the private dataset kit2003/vn-ie-phoner-covid19")
+
+
+def job_command(job, data_root, out_root, model_path):
+    name, seed = job.split(":")
+    s = SYSTEMS[name]
+    return [sys.executable, "-u", str(ROOT / "scripts" / s["script"]), "--model", model_path, "--system", name, "--seed", seed,
+            "--data-root", data_root, "--out-root", str(out_root), *s["args"]]
+
+
+def fits(elapsed_h, est_h, budget_h):
+    return elapsed_h + est_h <= budget_h
+
+
+def pack(zip_path, out_root, extra_files):
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+        for p in sorted(Path(out_root).rglob("*")):
+            if p.is_file() and "checkpoint" not in p.parts:
+                z.write(p, p.relative_to(ROOT) if p.is_relative_to(ROOT) else p.name)
+        for f in extra_files:
+            if Path(f).exists():
+                z.write(f, Path(f).name)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--session", type=int, required=True)
+    ap.add_argument("--budget-hours", type=float, default=None)
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--plan", default=str(ROOT / "experiments" / "run_plan.json"))
+    a = ap.parse_args()
+    plan = json.load(open(a.plan, encoding="utf-8"))
+    sess = next(s for s in plan["sessions"] if s["session"] == a.session)
+    budget = a.budget_hours or plan["budget_hours"]
+    out_root = ROOT / "outputs"
+    out_dir = Path(os.environ.get("CI_OUTPUT_DIR", ROOT))
+    out_root.mkdir(exist_ok=True)
+    zip_path = out_dir / f"results_{plan['round']}_s{a.session}.zip"
+    log_path = out_root / f"session_{plan['round']}_s{a.session}.log"
+    times_path = out_root / f"job_times_{plan['round']}_s{a.session}.csv"
+
+    def log(msg):
+        line = f"[{time.strftime('%H:%M:%S')}] {msg}"
+        print(line, flush=True)
+        with open(log_path, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+
+    try:
+        import torch
+        n_gpu = torch.cuda.device_count()
+    except ImportError:
+        n_gpu = 0
+    log(f"session {a.session} of round {plan['round']}: jobs {sess['jobs']}, budget {budget} h, GPUs seen {n_gpu}")
+    if n_gpu < 1 and not (a.dry_run or os.environ.get("ALLOW_CPU")):
+        log("ERROR: no GPU (Settings -> Accelerator -> GPU T4 x2). Stopping instead of training on CPU.")
+        sys.exit(1)
+    data_root = resolve_data()
+    log(f"data: {data_root}")
+
+    queue, lock, t0 = list(sess["jobs"]), threading.Lock(), time.time()
+    failed = []
+
+    def worker(gpu):
+        while True:
+            with lock:
+                if not queue:
+                    return
+                job = queue.pop(0)
+                est = SYSTEMS[job.split(":")[0]]["est_hours"]
+                if not fits((time.time() - t0) / 3600, est, budget):
+                    log(f"skip {job}: estimated {est} h does not fit the remaining budget")
+                    failed.append(job)
+                    continue
+            try:
+                cmd = job_command(job, data_root, out_root, resolve_model(SYSTEMS[job.split(":")[0]]["model"]))
+            except FileNotFoundError as e:
+                log(f"skip {job}: {e}")
+                failed.append(job)
+                continue
+            log(f"gpu{gpu} start {job}")
+            if a.dry_run:
+                log("dry run: " + " ".join(cmd))
+                continue
+            env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(gpu), HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+            j0 = time.time()
+            r = subprocess.run(cmd, env=env, cwd=ROOT)
+            minutes = (time.time() - j0) / 60
+            with lock:
+                with open(times_path, "a", encoding="utf-8") as f:
+                    f.write(f"{job},{minutes:.1f},{r.returncode}\n")
+                if r.returncode != 0:
+                    failed.append(job)
+                log(f"gpu{gpu} finished {job} exit {r.returncode} after {minutes:.1f} min")
+                pack(zip_path, out_root, [])
+
+    threads = [threading.Thread(target=worker, args=(g,)) for g in range(max(1, n_gpu))]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    if not a.dry_run:
+        pack(zip_path, out_root, [])
+    log(f"session done; failed or skipped: {failed or 'none'}; zip: {zip_path}")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

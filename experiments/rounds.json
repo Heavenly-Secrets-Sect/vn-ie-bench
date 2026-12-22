@@ -1,0 +1,9 @@
+{
+ "_doc": "Status of each round; the workflow refuses a release for a round that is already done.",
+ "rounds": {
+  "pilot1": {
+   "goal": "Pilot on PhoNER_COVID19: reproduce CR numbers, K1 gap and seed variance, alignment-contract arm (docs/plan/pilot.md).",
+   "status": "planned 2026-12-22"
+  }
+ }
+}

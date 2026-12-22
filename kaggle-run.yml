@@ -1,0 +1,24 @@
+# Khai báo chạy thực nghiệm trên Kaggle cho bot message-talisman (mô hình theo DataAugmentation/kaggle-run.yml).
+# Publish một release thì mỗi session dưới đây thành một version của notebook offline (Internet tắt) trên tài khoản T4 còn quota.
+# `sessions` và `est_hours` phải khớp experiments/run_plan.json; workflow chặn release nếu lệch.
+notebook: vnie-ci             # chỉ dùng cho CI, đừng trùng notebook chạy tay: saveKernel thay source bằng launcher
+sessions: [1, 2, 3]
+accelerator: gpu
+internet: false
+budget_hours: 11.5
+est_hours: 7.5                # ước lượng chưa đo: 3 session x 2,5 giờ
+
+offline:
+  code_dataset: kit2003/vnie-code-{sha7}
+  readers: [hectors18, vqb2004, tplouis, kitkit123123123123, kit2k3, tinnhmhng, nguyenmen19, anhnguyn4907]
+  datasets:
+    - kit2003/vn-ie-phoner-covid19       # dữ liệu có license hạn chế (VinAI): private, chỉ chia sẻ cho reader ở trên
+  models:
+    - kit2003/vit5-base/transformers/default/1
+    # PhoBERT-large và XLM-R-large chưa có trên Kaggle Models: phải upload (MIT) trước khi thêm vào đây
+    # - <owner>/phobert-large/transformers/default/1
+    # - <owner>/xlm-roberta-large/transformers/default/1
+  classes: [t4]
+
+setup: ""
+run: BUDGET=${BUDGET_HOURS} bash scripts/run_kaggle.sh {session}

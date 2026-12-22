@@ -1,0 +1,52 @@
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import run_session as rs  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_plan_matches_manifest_and_known_systems():
+    plan = json.load(open(ROOT / "experiments" / "run_plan.json", encoding="utf-8"))
+    import yaml
+    manifest = yaml.safe_load(open(ROOT / "kaggle-run.yml", encoding="utf-8"))
+    assert manifest["sessions"] == [s["session"] for s in plan["sessions"]]
+    for s in plan["sessions"]:
+        for job in s["jobs"]:
+            name, seed = job.split(":")
+            assert name in rs.SYSTEMS and seed.isdigit()
+
+
+def test_fits():
+    assert rs.fits(0, 1, 11.5) and not rs.fits(10.8, 1, 11.5)
+
+
+def test_find_dir_and_resolve_model(tmp_path):
+    (tmp_path / "models/kit2003/vit5-base/transformers/default/1").mkdir(parents=True)
+    (tmp_path / "models/kit2003/vit5-base/transformers/default/1/config.json").write_text("{}")
+    (tmp_path / "models/x/xlm-roberta-base/transformers/default/1").mkdir(parents=True)
+    (tmp_path / "models/x/xlm-roberta-base/transformers/default/1/config.json").write_text("{}")
+    assert "vit5-base" in rs.resolve_model("vit5-base", tmp_path)
+    with pytest.raises(FileNotFoundError):
+        rs.resolve_model("xlm-roberta-large", tmp_path)   # only the base model is attached: it must not match "large"
+    with pytest.raises(FileNotFoundError):
+        rs.resolve_model("phobert-large", tmp_path)
+
+
+def test_job_command():
+    cmd = rs.job_command("g1_vit5:42", "/d", "/o", "/m")
+    assert cmd[cmd.index("--seed") + 1] == "42" and "train_seq2seq.py" in cmd[2] and "--format" in cmd
+
+
+def test_dry_run_end_to_end(tmp_path, monkeypatch):
+    monkeypatch.setenv("CI_OUTPUT_DIR", str(tmp_path))
+    monkeypatch.setenv("MODEL_VIT5_BASE", "/m/vit5")
+    import subprocess
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_session.py"), "--session", "1", "--dry-run"],
+                       capture_output=True, text=True, cwd=ROOT)
+    assert "session 1 of round pilot1" in r.stdout
+    assert "dry run:" in r.stdout and "train_seq2seq.py" in r.stdout
