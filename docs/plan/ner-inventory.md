@@ -67,3 +67,44 @@ Giới hạn: phép đo dựa trên surface nguyên văn, chưa chuẩn hóa Uni
 ## 5. Ghi chú vận hành
 
 Hai repo của VinAI (PhoNER_COVID19, PhoATIS) ghi rằng tải về là đồng ý điều khoản: chỉ nghiên cứu hoặc giáo dục, không phân phối lại, trích dẫn paper; bản tải chỉ nằm trong `corpus/downloads/vn-ie/`, không được đưa lên repo công khai. VietMed-NER chiếm khoảng 880 MB vì parquet chứa cả audio; nếu cần chỗ có thể giữ cột text và nhãn rồi xóa bản gốc. Trong `corpus/downloads/vn-ie/` có thêm thư mục `bkee/` không do phiên này tạo (tạo lúc 22:19, có thể của một phiên khác); đã để nguyên. Chưa ký hay điền form VLSP nào.
+
+## 6. Bổ sung 2026-12-21 (lượt tìm thêm theo yêu cầu người dùng)
+
+Nguồn: WebSearch (snippet), **chưa mở trang gốc**, nên mọi mục là `unverified` cho tới khi mở. Tìm bằng tiếng Anh; "không tìm thấy" không có nghĩa không tồn tại, đặc biệt với hội nghị trong nước.
+
+| Mục | Đường dẫn | Nội dung | Truy cập, license | Dùng để |
+|---|---|---|---|---|
+| VLSP 2016 bản cộng đồng | https://huggingface.co/datasets/SEACrowd/vlsp2016_ner | Khoảng 15k câu, IOB; card ghi CC BY-NC 4.0 | Tải được, nhưng đây là bản sao cộng đồng của dữ liệu mà VLSP yêu cầu agreement; **người dùng phải kiểm quan hệ với agreement trước khi dùng**, chưa tải | Có thể là đường truy cập tạm cho VLSP 2016, nếu hợp lệ |
+| Nested NER COVID-19 | https://arxiv.org/abs/2504.21016 | 11 type, nested tới 4 mức; số entity mâu thuẫn trong paper | Không thấy link dữ liệu; email tác giả | Nested tiếng Việt, tránh phụ thuộc VLSP |
+| Năm dataset miền hẹp (ba bộ từ công ty logistics) | https://arxiv.org/abs/2605.04489 | Tin nhắn ngắn, thông tin khách hàng, 18 type ở một bộ | Nhiều khả năng không công khai (dữ liệu doanh nghiệp); email tác giả | Domain thông tin phi chính quy, nếu cho phép |
+| NER trên tweet tiếng Việt | Nguyen, Nguyen và Snasel 2016, có normalization | Hơn 40.000 entity train, 3.186 entity test (theo snippet) | Chưa rõ | Chỉ còn là gợi ý; dữ liệu cũ, truy cập chưa rõ |
+| ViLexNorm | UIT | 10.467 cặp câu chuẩn hoá từ Facebook và nền tảng khác (theo snippet) | Chưa kiểm | **Nguồn nhiễu thật cho D5** thay vì nhiễu tổng hợp; không phải NER |
+| VietEE2 (silver EE) và VHE | https://aclanthology.org/2026.eeuca-1.4 ; https://aclanthology.org/2024.paclic-1.59 | EE tiếng Việt silver và lịch sử | GitHub VietEE2; VHE chưa kiểm | Giai đoạn 2 nếu làm EE |
+| UNER Chinese-GSDSIMP | https://huggingface.co/universalner/uner_chn_gsdsimp ; bản chuẩn hoá https://huggingface.co/datasets/bltlab/open-ner-standardized ; bản instruction https://huggingface.co/datasets/universalner/uner_llm_inst_chinese | Có sẵn, train/dev/test, token theo mức word | CC BY-SA 4.0 theo kế hoạch; **chưa xác nhận được cách tách từ của GSDSIMP**, cần đọc tài liệu UD hoặc hướng dẫn UNER trước khi chọn làm ngôn ngữ thứ hai | Ngôn ngữ thứ hai cho H1, H2 |
+
+Không tìm thấy trong lượt này: dataset RE tiếng Việt mới 2025–2026; NER mạng xã hội tiếng Việt công khai; NER tài chính, an ninh mạng, thương mại điện tử tiếng Việt công khai.
+
+Kết luận: các dataset gold công khai còn lại gần như đã liệt kê hết ở mục 1. Muốn thêm độ đa dạng thể loại thì cách khả thi nhất là **tự dựng test sau cải cách hành chính (đóng góp 3) nhiều thể loại** (tin tức, văn bản hành chính, bài đăng mạng xã hội) thay vì chờ dataset ngoài. Việc ưu tiên của người dùng: kiểm VLSP 2016/2018/2021 (ký agreement, và kiểm bản SEACrowd), email tác giả Nested COVID-19 và 2605.04489.
+
+### 6.2 Lượt mở rộng 2026-12-21 (HF API, Zenodo API, GitHub API, trang bài báo)
+
+Khác lượt 6.1: các mục dưới đã **mở trực tiếp** card, README hoặc trang bài báo, trừ khi ghi khác. Chất lượng nhãn chưa kiểm; nhiều mục là dataset của cá nhân trên HF, không có paper bình duyệt.
+
+| Dataset | Nguồn | Nội dung đã xác nhận | License | Vai trò đề xuất |
+|---|---|---|---|---|
+| VietBioNER (tuberculosis) | https://github.com/ptpuyen1511/VietBioNER ; LREC 2022 https://aclanthology.org/2022.lrec-1.385/ | 1.706 câu, 5 type (Organisation, Location, DateTime, Symptom_and_Disease, DiagnosticProcedure); có `data_supervised_learning`, `data_fewshot_learning`, brat, guideline PDF | Repo không có license | Gold, nhỏ, **có sẵn split few-shot** nên hợp trục dữ liệu (H4). Domain y tế văn bản học thuật |
+| ViEcomNER | https://huggingface.co/datasets/tnhyen/vietnamese-ecommerce-ner | 2.993 tiêu đề sản phẩm Lazada/Tiki (2.396/298/299), 22 type, 18.837 entity; card ghi expert annotators, có cờ mẫu IAA | CC BY-NC-SA 4.0 | Domain mới (văn bản ngắn dạng liệt kê). Cần kiểm IAA và điều khoản crawl của sàn |
+| Post-merger admin & tourism NER | https://huggingface.co/datasets/phamluan/vi-postmerger-admin-tourism-ner | 19.963 mẫu: train 15.404 và val 1.905 sinh theo template từ bảng hành chính, test_synthetic 1.899; **test 755 câu hỏi do người viết, gán span thủ công**; thêm 755 câu human nằm trong train; 9 type (OLD_WARD, NEW_WARD, PROVINCE, ...) | CC BY-4.0 | Liên quan trực tiếp đóng góp 3 (sau cải cách 1/7/2025), nhưng là truy vấn ngắn chứ không phải tin tức, train là synthetic, tác giả cá nhân, chưa thấy paper hay IAA. Dùng bổ sung, không thay test tự dựng |
+| VNLegalText | https://github.com/mlalab/VNLegalText | 5.031 văn bản pháp luật; 61.446 reference (9 loại), 7 loại quan hệ (Pursuant to, Refers, Expires, Supersedes, Amends, Guides, No relationship); dữ liệu ở thư mục `data/` | Repo không có license | **RE tiếng Việt có gold công khai**, thay thế khả thi cho VLSP 2020 RelEx. Chưa mở file dữ liệu |
+| SREDFM, config `vi` | https://huggingface.co/datasets/Babelscape/SREDFM | Vietnamese: train 260.010, val 1.461, test 1.824; entity có URI Wikidata, relation | CC BY-SA 4.0 | RE đa ngôn ngữ **silver** (dựng tự động). Chưa kiểm test có kiểm tay không. Chỉ làm chiều phụ |
+| 5 dataset miền hẹp của 2605.04489 | https://arxiv.org/abs/2605.04489 | Customer Service (18 type), GAM, AI Fluent, Rare Wildlife (6 type), PhoNER; đã đọc PDF | Mục Data Availability ghi **"on request" với tác giả liên hệ** | Phải email xin; chưa chắc được |
+| ThaiNER 2.2 | https://zenodo.org/records/10795907 | Dự phòng ngôn ngữ thứ hai | CC BY 4.0 | Xác nhận tồn tại; chưa kiểm cách tách từ |
+| vnNREDataset2020 | https://zenodo.org/records/3977845 | NER CoNLL, nhãn sinh bằng VnCoreNLP | CC BY 4.0 | **Không dùng làm gold** (nhãn tự động) |
+| Exam sequence-labelling v3; SEAL PII | `daominhwysi/sequence-labelling-vi-exam-v3`, `flowops-vn/seal-pii` | Synthetic/OCR; chat PII do LLM sinh | Apache-2.0 | **Loại**: synthetic, và OCR nằm ngoài phạm vi |
+| fiNERweb (vi), polyglot_ner, WikiANN | HF | Silver đa ngôn ngữ | MIT, unknown, unknown | Chỉ phụ lục hoặc pretrain, không làm benchmark |
+
+Công cụ liên quan đóng góp 3 (chưa kiểm license): thư viện chuẩn hoá đơn vị hành chính sau sáp nhập https://github.com/tranngocminhhieu/vietnamadminunits (34 tỉnh, 3.321 xã/phường theo mô tả) và https://github.com/zindont/vietnam-address-kit. Có thể dùng làm gazetteer để pre-label LOCATION trong tin tức sau 7/2025, rồi người kiểm; nguồn chuẩn là Quyết định 19/2025/QĐ-TTg và Nghị quyết 202/2025/QH15.
+
+Không tìm thấy: NER đa ngôn ngữ có tiếng Việt ngoài WikiANN/XTREME/fiNERweb (MultiCoNER, UNER không có vi, đã kiểm ở lượt trước); corpus entity linking tiếng Việt; corpus ISO-TimeML tiếng Việt (PACLIC 2024, https://aclanthology.org/2024.paclic-1.136/, chỉ nghiên cứu khung gán nhãn); NER mạng xã hội công khai. Chưa tìm được: Kaggle (cần đăng nhập), Mendeley Data, kho của hội nghị trong nước (KSE, RIVF, NICS).
+
+**Cập nhật 2026-12-22:** các dataset ở bảng trên đã được audit trực tiếp trên dữ liệu; kết quả, phân hạng A đến D và hệ quả ở `audit-chat-luong-dataset-2026-12-22.md`. Kết luận ngắn: ViEcomNER và Post-merger NER không có paper nên bị xếp hạng D; PAP_NER chỉ có 17% câu train duy nhất; VietBioNER và ViMedNER có tín hiệu rò rỉ hoặc nhiễu nhãn cần xử lý.

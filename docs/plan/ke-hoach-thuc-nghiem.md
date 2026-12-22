@@ -1,6 +1,6 @@
 # Kế hoạch thực nghiệm: generation vs classification cho IE tiếng Việt
 
-Lập ngày 2026-12-16. Đây là bản khung để chốt trước khi viết code và trước khi có bất kỳ kết quả nào (quy tắc 1 của research-workflow: quyết định phép so sánh trước khi chạy). Các file chi tiết cùng thư mục: `methods-classification.md`, `methods-generation.md`, `eval-dimensions.md`, `protocol.md`, `ner-inventory.md`, `re-ee-inventory.md`, `novelty-deep.md`. Mọi con số GPU-giờ và USD dưới đây là ước lượng chưa qua pilot.
+Lập ngày 2026-12-16; **cập nhật 2026-12-22** theo mục 1c (luận điểm, dataset, hệ thống). Các file phụ: `luan-diem-bai-bao.md`, `audit-chat-luong-dataset-2026-12-22.md`, `novelty-ideas-2026-12-21.md`, `methods-2022-2026.md`. Đây là bản khung để chốt trước khi viết code và trước khi có bất kỳ kết quả nào (quy tắc 1 của research-workflow: quyết định phép so sánh trước khi chạy). Các file chi tiết cùng thư mục: `methods-classification.md`, `methods-generation.md`, `eval-dimensions.md`, `protocol.md`, `ner-inventory.md`, `re-ee-inventory.md`, `novelty-deep.md`. Mọi con số GPU-giờ và USD dưới đây là ước lượng chưa qua pilot.
 
 Quyết định đã chốt với người dùng ngày 2026-12-16: (1) NER làm lõi trên nhiều domain, EE (BKEE, VHE) làm phần hai, RE chỉ thêm khi có dữ liệu VLSP RelEx; (2) paradigm định nghĩa theo cách formulate output, có các cặp cầu nối cùng backbone; (3) có 2 model API, chỉ ICL, chạy 3 lần.
 
@@ -25,6 +25,17 @@ Ba đóng góp, theo thứ tự ưu tiên:
 
 Hạ cấp: audit split (đã có Random Splitting NER, Findings ACL 2025, và EMPIRE https://openreview.net/forum?id=0olLNq4Hkm, ICLR 2027 submission) chỉ dùng làm công cụ tạo test khử trùng, không claim; G3c (constrained decoding) là áp dụng phương pháp đã có, trích 2610.28922; nhiễu chính tả cho NER là phân tích mở rộng (đã có cho text classification ở https://arxiv.org/abs/2610.31422, nhóm UIT); meta-evaluation matcher chỉ là công cụ (MASSIE, En-ViMedNER).
 
+## 1c. Cập nhật 2026-12-22 (luận điểm, tạp chí, điều chỉnh)
+
+Chi tiết và điều kiện bác bỏ ở `luan-diem-bai-bao.md`; kiểm novelty ở `novelty-ideas-2026-12-21.md` (chỉ bằng chứng snippet, chưa tra sâu).
+
+- **Tạp chí:** chính là Language Resources and Evaluation, dự phòng ACM TALLIP (quartile SCImago: LRE Q1 trong Linguistics and Language, TALLIP Q2 trong Computer Science miscellaneous, theo `JOURNALS.md` của NghienCuu; JCR chưa kiểm). Quy tắc rẽ nhánh sau pilot: kết quả mạnh thì nộp ARR trước.
+- **Luận điểm:** dấu và độ lớn của khoảng cách giữa hai paradigm là hàm của (backbone, quy mô model và dữ liệu, đơn vị căn ranh giới khi chấm), nên các bài trước mâu thuẫn nhau. Ba tầng: hiện tượng, cơ chế, giao thức báo cáo.
+- **Đóng góp 2 được định nghĩa lại** thành trục **alignment contract** (đơn vị căn, segmenter tự động, NFC/NFD, vị trí dấu thanh, khoảng trắng). Lý do: trên PhoNER chỉ 14/11.735 entity test (0,12%) cắt ngang ranh giới word, nên so gold word với gold syllable gần như không đổi gì; sai khác thật nằm ở segmenter tự động, chuẩn hoá dấu (2,9% slot PhoATIS khác surface giữa hai bản) và xoá khoảng trắng của LLM.
+- **Thêm trục độ tự do của output** (head, constrained copy, inline tag, JSON tự do, trên cùng backbone) và trục quy mô × dữ liệu (đưa từ "mở rộng" vào lõi nếu ngân sách đủ).
+- **Hạ cấp:** routing tagger/LLM (đã có LinkNER, WebConf 2024) chỉ là họ lai và phân tích bù trừ; audit nhiễu gold chỉ là phân tích (có tiền lệ CoNLL#); tokenizer fertility chỉ ở mức tương quan.
+- **Nguyên tắc dataset:** ưu tiên có công bố; mọi bộ qua audit trực tiếp (`audit-chat-luong-dataset-2026-12-22.md`) trước khi vào lõi.
+
 ## 2. Câu hỏi và các phép so sánh chốt trước
 
 Họ khẳng định (confirmatory, hiệu chỉnh Holm trong họ, mỗi dataset lõi một phép):
@@ -33,7 +44,14 @@ Họ khẳng định (confirmatory, hiệu chỉnh Holm trong họ, mỗi datase
 - K2. Cặp cầu nối Qwen2.5-7B (QLoRA): head token classification so với sinh JSON. Ghi rõ lệch về phía decoder chỉ thấy ngữ cảnh trái.
 - K3. Classification tốt nhất trên dev so với generation fine-tune tốt nhất trên dev (chọn theo quy tắc dev nêu trước, mục 4).
 
+Họ khẳng định bổ sung (cập nhật 2026-12-22, hiệu chỉnh Holm cùng họ; điều kiện bác bỏ ở `luan-diem-bai-bao.md` mục 4 và 10):
+
+- H1. Hiệu ứng paradigm không ổn định theo alignment contract: có ít nhất một cặp cùng backbone đổi dấu khi đổi contract. Bác bỏ nếu không cặp nào đảo và khoảng F1 giữa contract dưới 0,5 trên mọi hệ.
+- H2. Đảo xếp hạng tập trung ở cặp khác nhau về cách xử lý đơn vị (tagger nhận input word-segmented, generation sinh chuỗi bề mặt).
+
 Họ khám phá (exploratory, báo riêng, không gắn chữ "significant" vào kết luận chính): mọi cặp còn lại, trục kích thước (Qwen 1.5B so với 7B; API rẻ so với API mạnh), fine-tune so với ICL trên cùng checkpoint, có và không constrained decoding.
+
+Họ khám phá bổ sung: H3 (tokenizer fertility, chỉ tương quan), H4 (phase diagram quy mô × dữ liệu), H5 (nhiễu gold bằng bất đồng giữa các hệ), H6 (dạng lỗi đơn điệu theo độ tự do của output). Họ lai (X1 đến X3) báo riêng, không tính vào K1 đến K3.
 
 Câu hỏi đa chiều (mỗi câu chốt metric trước):
 
@@ -49,49 +67,58 @@ Hệ quả của từng kết quả (ghi trước): nếu K1 và K2 không khác
 
 ## 3. Dataset
 
-Giai đoạn 1, NER (dùng ngay được):
+Giai đoạn 1, NER. Phân hạng theo audit trực tiếp trên dữ liệu (`audit-chat-luong-dataset-2026-12-22.md`); chỉ bộ có công bố vào lõi.
 
-| Dataset | Domain | Gold | License, truy cập | Ghi chú |
+| Dataset | Domain | Công bố | Xử lý bắt buộc trước khi chấm | Ghi chú |
 |---|---|---|---|---|
-| PhoNER_COVID19 | Tin tức y tế COVID | Người | Tải tự do, cấm phân phối lại | 77,5% entity test đã có trong train; có bản syllable và word |
-| VietMed-NER | Hội thoại y tế (transcript) | Người | Hugging Face | 18 type |
-| ViMQ | Câu hỏi bệnh nhân | Người | GitHub, chưa thấy license | Cần kiểm license |
-| PAP_NER | Thủ tục hành chính, văn bản pháp luật | Người | Zenodo, CC BY 4.0 | 162.801 câu, cần quyết cap train (mục 10) |
-| En-ViMedNER | Y sinh (bản dịch PubMed) | Silver, mini-test gold 450 câu | Hugging Face | Chỉ báo chính trên mini-test gold |
-| WikiANN-vi | Wikipedia | Silver | Hugging Face | Bổ sung, không vào họ khẳng định |
+| PhoNER_COVID19 | Tin tức y tế COVID | NAACL 2021 | Báo cả syllable và word | Tải tự do, cấm phân phối lại kể cả bản sửa; 77,5% entity test đã thấy trong train (surface và type, phân biệt hoa thường; 78,9% nếu hạ chữ thường và chuẩn hoá NFC, xem audit) |
+| VietMed-NER | Hội thoại y tế (transcript) | NAACL 2025 Industry | Chọn mô hình không chỉ dựa trên dev | Dev dễ hơn test: entity đã thấy 93,3% ở dev, 68,3% ở test; số entity lệch paper 5,7% |
+| PAP_NER | Hành chính, pháp luật | PLOS ONE 2026 | **Khử trùng câu rồi mới cap train** | Train chỉ 17% câu duy nhất; test báo trên 6.943 câu duy nhất; 50% nhãn sinh bằng luật, 30% pre-label LLM |
+| En-ViMedNER mini-test | Y sinh dịch máy | Findings EMNLP 2026 | Chỉ dùng mini-test gold 450 câu làm test | Phần train là silver |
+| VLSP 2016, 2018, 2021 | Tin tức (2021 có nested) | JCC 2018; VNU JCSCE 2022 | Chờ agreement; hỏi có test có nhãn không | Không phát hành prediction chứa token (điều 4 agreement) |
+| UNER Chinese-GSDSIMP | Ngôn ngữ thứ hai | NAACL 2024 | Kiểm cách tách từ của bộ này | CC BY-SA 4.0 theo kế hoạch cũ, chưa xác nhận lại |
 
-Chờ agreement: VLSP 2016, 2018, 2021 NER (tin tức; VLSP 2021 có nested). Khi có thì thêm vào giai đoạn 1 với cùng protocol.
+Bổ sung nhỏ, không vào họ khẳng định: VietBioNER (LREC 2022; 706/300/700 câu; khử trùng vì 12,6% câu test nằm trong train), WikiANN-vi (silver, chỉ phụ lục).
+
+Không dùng làm lõi: ViMedNER và ViMQ (có công bố nhưng tín hiệu nhiễu nhãn, hạng C); ViEcomNER và Post-merger NER (không có paper, hạng D; Post-merger còn dính dấu câu vào entity nên không dùng được cho phép đo ranh giới); Nested NER COVID-19 và các dataset miền hẹp của arXiv 2605.04489 (không có đường truy cập công khai).
 
 Giai đoạn 2, EE: BKEE (chạy cả test gốc và test khử trùng 811 câu trùng train; kiểm `data.gz` trước), VHE (gold do LLM gán, dùng làm ca phân tích riêng). RE: VLSP 2020 RelEx nếu xin được.
 
 ## 4. Hệ thống
 
+Danh sách hệ chuẩn nằm ở `methods-2022-2026.md` mục 4 và 4.2b (ID C1 đến C8, G1 đến G10, X1 đến X3); bảng C1 đến C7, G1 đến G8 của bản 2026-12-16 đã bị thay. Tóm tắt:
+
 Classification (NER):
 
 | ID | Hệ | Vai trò |
 |---|---|---|
-| C1 | PhoBERT-large + softmax (input word-segmented) | Neo reproduce (PhoNER 0,945 đã công bố) |
-| C2 | PhoBERT-large + CRF | Biến thể head |
-| C3 | XLM-R-large + softmax (input syllable) | Neo reproduce (PhoNER 0,938), không cần segment |
-| C4 | Span model (SpanMarker hoặc biaffine cài trên HF) | Họ span-based |
-| C5 | GLiNER-multi (fine-tune) | Span classification có prompt nhãn |
+| CR | PhoBERT-large và XLM-R-large + softmax | Reference, neo reproduce (PhoNER 0,945 và 0,938), không tính là phương pháp |
+| C1 | BamiBERT hoặc mmBERT + softmax | Backbone trong cửa sổ 2022 đến 2026 |
+| C2 | SpanMarker (PL-Marker) | Họ span |
+| C3 | W2NER | Họ grid; thay bằng CNN-NER hoặc Nested-as-SL khi chạy nested |
+| C4 | Binder | Họ contrastive |
+| C5 | GLiNER-multi fine-tune | Label-conditioned span |
 | C6 | ViT5-base encoder + token classification | Cầu nối K1 |
-| C7 | Qwen2.5-7B + head token classification (4-bit, LoRA) | Cầu nối K2 |
+| C7 | Qwen + head token classification, bỏ causal mask | Cầu nối K2 (bf16 trên RTX 6000 PRO) |
+| C8 | C7 với Sequence Repetition hoặc JPT | Tuỳ chọn |
 
 Generation (NER):
 
 | ID | Hệ | Vai trò |
 |---|---|---|
-| G1 | ViT5-base seq2seq (output dạng inline tag hoặc danh sách) | Cầu nối K1; ViT5 đã đạt 94,5 trên PhoNER |
-| G2 | mT5-base hoặc mT0-base seq2seq | Encoder-decoder đa ngôn ngữ |
-| G3 | Qwen2.5-7B QLoRA sinh JSON | Cầu nối K2 |
-| G4 | Qwen2.5-1.5B QLoRA sinh JSON | Trục kích thước |
-| G5 | Qwen2.5-7B ICL, 10 demo chọn kNN từ train | Fine-tune so với ICL cùng checkpoint |
-| G6 | SeaLLMs-v3 hoặc Vistral ICL | LLM thiên Đông Nam Á/tiếng Việt (Vistral gated) |
-| G7 | API model mạnh, ICL | Mốc trần không fine-tune |
-| G8 | API model rẻ cùng nhà cung cấp, ICL | Trục kích thước phía API |
-| G3c | G3 có constrained decoding ép span lấy từ input | Tách lỗi sao chép khỏi lỗi nhận diện (áp dụng 2610.28922) |
-| G3s | Qwen2.5-7B fine-tune theo recipe SIFT (có demo trong lúc fine-tune) | Trục recipe; để generation không bị chê là chưa tối ưu |
+| G1 | ViT5-base seq2seq | Cầu nối K1 |
+| G1c | G1 với constrained decoding | Điểm giữa trên thang độ tự do output |
+| G2 | mT0-base | Seq2seq đa ngôn ngữ |
+| G3 | Qwen QLoRA/LoRA sinh JSON | Cầu nối K2 |
+| G4 | Format GNER | Tách ảnh hưởng của format |
+| G5 | SIFT | Trục recipe |
+| G6 | Constrained tagging trên Qwen | Tách lỗi chép khỏi lỗi nhận diện |
+| G7, G8 | API mạnh và rẻ, ICL | Trần không fine-tune, trục kích thước |
+| G9 | RL (GRPO, theo ReasoningNER), 1,5B trước | Đại diện generation hiện đại; code không license, tự cài |
+| G10 | Vistral, SeaLLMs-v3 | Chờ kiểm license tái phân phối lên Kaggle Models |
+| X1 đến X3 | Họ lai (LinkNER-style và biến thể) | Báo riêng, khám phá |
+
+Điều kiện ablation giữ thêm: Qwen2.5-1.5B (và 0,5B, 14B cho trục quy mô, nếu H4 vào lõi), Qwen2.5-7B ICL không fine-tune.
 
 Ngôn ngữ thứ hai (đóng góp 2): UNER Chinese-GSDSIMP (Universal NER, NAACL 2024; CC BY-SA 4.0; câu thô kèm gold word segmentation của UD; 3.997/500/500 câu), chỉ chạy C6 thay bằng tagger tiếng Trung tương ứng, G1 tương ứng, C7, G3, G3s với 5 seed. Dự phòng: ThaiNER v2.2 (CC BY 3.0, chưa rõ segmentation thủ công hay tự động). Không dùng LST20 vì license cấm phân phối lại bản sửa. Kiểm ở tuần 0 xem Constrained Tagging (2610.28922) đã dùng bộ này chưa và báo gì.
 
@@ -143,7 +170,7 @@ Tuần 0 (từ nay đến cuối tháng 1, xen kẽ shared task, việc nhẹ kh
 - Ký agreement VLSP (NER 2016/2018/2021, RelEx 2020); hỏi VinAI về phát hành bản phân xử lại PhoNER; kiểm license ViMQ, Vistral, Qwen, API logprobs.
 - Đọc MASSIE: có số riêng từng dataset tiếng Việt không, contract nào.
 - Kiểm leakage BKEE trên `data.gz` gốc.
-- Viết loader cho 6 dataset về một format chung (syllable + word, span theo syllable), aligner, parser cho từng output format, scorer với contract YAML.
+- Viết loader cho các dataset lõi ở mục 3 về một format chung (syllable + word, span theo syllable; kèm bước khử trùng câu), aligner, parser cho từng output format, scorer với contract YAML (knob alignment contract ở mục 1c).
 - Smoke test CPU: parser round-trip gold 100%; aligner word↔syllable không mất span; scorer khớp seqeval trên contract tham chiếu; run tí hon end-to-end cho một hệ mỗi họ.
 
 Tuần 1 (cuối tháng 1, go/no-go trên PhoNER_COVID19, seed 42): C1, C3, C6, G1, G5, G7. Đo một bước train và peak memory của C7, G3 trên T4. Chấm lại dưới các knob tiếng Việt. Nếu knob tiếng Việt đổi F1 dưới khoảng 0,5 và không đảo cặp nào, chuyển trọng tâm sang D1, D2 và phần EE. Hiệu chỉnh lại ước lượng thời gian từ log thật.
@@ -151,6 +178,8 @@ Tuần 1 (cuối tháng 1, go/no-go trên PhoNER_COVID19, seed 42): C1, C3, C6, 
 Tháng 2: ma trận lõi NER (6 dataset × 15 hệ). Tháng 3: chiều mở rộng và giai đoạn EE. Tháng 4: thống kê, phân tích, viết. Nộp tháng 4 hoặc 5/2027 (LRE hoặc TALLIP; có thể ARR trước).
 
 ## 9b. Ràng buộc hạ tầng Kaggle (từ phiên research-workflow, đo trong đợt ASQP 20–21/12/2026)
+
+Cập nhật 2026-12-21: người dùng xác nhận hạ tầng là RTX 6000 PRO (96 GB). Các con số theo T4 ở mục 10 và ở `methods-2022-2026.md` là cũ; QLoRA 4-bit không còn bắt buộc cho 7B và có thể chạy LoRA bf16 để bỏ confound lượng tử hoá. Phiên research-workflow (22/12, 11:40) báo ba tài khoản T4 (KIRZEA 19h42, BI9 19h07, ZERNEAS 19h01) đang trống và quota tuần hết hạn 07:00 ngày 26/12/2026, nên pool vẫn còn T4 x2 (16 GB, không bf16); phù hợp encoder và seq2seq nhỏ, không phù hợp LoRA decoder 7B (cần RTX hoặc 4-bit QLoRA, ghi rõ lệch). Release chỉ tạo khi người dùng cho phép.
 
 Quy trình đầy đủ: `~/Desktop/Workspace/knowledge-base/70_Van-hanh/kaggle-offline-rtx-quy-trinh.md` (mục 1–4 và 6).
 
@@ -172,7 +201,12 @@ Người dùng đồng ý: giữ PhoBERT-large/XLM-R-large + softmax và OneIE l
 Classification khoảng 100 đến 140 GPU-giờ T4, generation fine-tune khoảng 80 đến 200 (QLoRA 7B chiếm phần lớn), chiều đánh giá lõi thêm 12 đến 25, mở rộng 15 đến 40; API 60 đến 200 USD. Tổng khoảng 200 đến 400 GPU-giờ, tức nhiều tuần quota Kaggle của một tài khoản, nên cần chia trên pool tài khoản. Số chính xác chỉ có sau tuần 1.
 
 Quyết định còn mở:
-1. PAP_NER có 162.801 câu: dùng full train cho mọi hệ (QLoRA 7B rất tốn) hay cap train chung (ví dụ 20.000 câu) cho mọi hệ và ghi rõ? Đề xuất: cap chung, vì công bằng quan trọng hơn số tuyệt đối.
+1. PAP_NER: train 139.685 câu nhưng chỉ 23.782 câu duy nhất. Đề xuất: **khử trùng trước, rồi cap chung** (ví dụ 20.000 câu duy nhất) cho mọi hệ; test báo trên 6.943 câu duy nhất.
 2. 5 hay 3 seed cho C7, G3 trên dataset lớn.
 3. Qwen2.5 hay Qwen3; model API cụ thể.
 4. Có giữ WikiANN-vi (silver) trong bảng chính không. Đề xuất: chỉ ở phụ lục.
+5. VietMed-NER có dev dễ hơn test (entity đã thấy 93,3% so với 68,3%): chọn mô hình bằng cross-validation trên train thay vì dev, hay giữ dev và ghi rõ giới hạn.
+6. Phạm vi lõi: 3 đến 4 dataset factorial đầy đủ, phần còn lại ở phụ lục (`luan-diem-bai-bao.md` mục 8); EE để bài sau hay giữ như ca phân tích riêng.
+7. Trục quy mô × dữ liệu (H4) vào lõi hay ở mở rộng; ước lượng khoảng 12 GPU-giờ một dataset, chưa đo.
+8. G10 (Vistral, SeaLLMs-v3): chờ người dùng kiểm điều khoản tái phân phối lên Kaggle Models.
+9. Ai lấy mẫu khoảng 100 câu mỗi dataset lõi để đối chiếu guideline (audit chưa gán lại nhãn bằng người).
