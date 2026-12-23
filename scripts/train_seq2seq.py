@@ -40,6 +40,7 @@ def main():
     ap.add_argument("--epochs", type=int, default=15)
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--micro-batch", type=int, default=0, help="split each batch into chunks of this size (gradient accumulation); 0 = no split")
     ap.add_argument("--eval-batch-size", type=int, default=64)
     ap.add_argument("--max-source", type=int, default=320)
     ap.add_argument("--max-target", type=int, default=640)
@@ -98,15 +99,21 @@ def main():
         order = torch.randperm(len(tr)).tolist()
         total = 0.0
         for b in range(0, len(order), a.batch_size):
-            src, mask, lab = collate([tr[i] for i in order[b: b + a.batch_size]], tok.pad_token_id, device)
-            with torch.autocast(device.type, enabled=use_bf16, dtype=torch.bfloat16):
-                loss = model(input_ids=src, attention_mask=mask, labels=lab).loss
+            idx = order[b: b + a.batch_size]
+            micro = a.micro_batch or len(idx)
             opt.zero_grad(set_to_none=True)
-            loss.backward()
+            batch_loss = 0.0
+            for m in range(0, len(idx), micro):
+                chunk = idx[m: m + micro]
+                src, mask, lab = collate([tr[i] for i in chunk], tok.pad_token_id, device)
+                with torch.autocast(device.type, enabled=use_bf16, dtype=torch.bfloat16):
+                    loss = model(input_ids=src, attention_mask=mask, labels=lab).loss
+                (loss * len(chunk) / len(idx)).backward()
+                batch_loss += float(loss.detach()) * len(chunk) / len(idx)
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
             sched.step()
-            total += float(loss.detach()) * len(src)
+            total += batch_loss * len(idx)
         rec = {"epoch": epoch, "train_loss": total / len(tr), "minutes": (time.time() - t_start) / 60}
         if epoch % a.eval_every == 0 or epoch == a.epochs:
             rows = generate_rows(model, dv, tok, a.format, a.style, inventory, device, a.eval_batch_size, a.max_target)

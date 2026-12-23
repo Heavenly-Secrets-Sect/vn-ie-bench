@@ -1,12 +1,12 @@
 {
- "round": "pilot1",
+ "round": "pilot2",
  "rounds": [
-  "pilot1"
+  "pilot2"
  ],
  "budget_hours": 11.5,
  "gpus": 2,
- "created": "2026-12-22",
- "_doc": "Pilot of docs/plan/pilot.md: each session is one seed of the four T4-sized systems on PhoNER_COVID19. est_hours is an estimate (1 h per job, two jobs in parallel, plus margin), not measured; hyperparameters in scripts/run_session.py are pilot defaults, not the final protocol.",
+ "created": "2026-12-23",
+ "_doc": "Rerun after pilot1 (results in results_pilot1_s2/s3.zip; seed 42 lost with a banned account). Session 1 = all four systems at seed 42; session 2 = g1_vit5 at seeds 123 and 2024, which ran out of memory in pilot1 and now uses --micro-batch 4. est_hours from pilot1 measurements (phobert-large 64 min, xlmr-large 86-100 min, vit5 tagger 47 min; g1 unmeasured).",
  "sessions": [
   {
    "session": 1,
@@ -21,25 +21,11 @@
   },
   {
    "session": 2,
-   "seed": 123,
    "jobs": [
-    "cr_phobert_large:123",
-    "cr_xlmr_large:123",
-    "c6_vit5:123",
-    "g1_vit5:123"
-   ],
-   "est_hours": 2.5
-  },
-  {
-   "session": 3,
-   "seed": 2024,
-   "jobs": [
-    "cr_phobert_large:2024",
-    "cr_xlmr_large:2024",
-    "c6_vit5:2024",
+    "g1_vit5:123",
     "g1_vit5:2024"
    ],
-   "est_hours": 2.5
+   "est_hours": 1.5
   }
  ]
 }

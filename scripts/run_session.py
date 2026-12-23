@@ -27,7 +27,7 @@ SYSTEMS = {
     "c6_vit5": {"script": "train_tagger.py", "model": "vit5-base", "est_hours": 0.7,
                 "args": ["--unit", "syllable", "--arch", "t5", "--epochs", "30", "--lr", "5e-5", "--batch-size", "16"]},
     "g1_vit5": {"script": "train_seq2seq.py", "model": "vit5-base", "est_hours": 1.0,
-                "args": ["--format", "inline", "--style", "square", "--epochs", "15", "--lr", "1e-4", "--batch-size", "16"]},
+                "args": ["--format", "inline", "--style", "square", "--epochs", "15", "--lr", "1e-4", "--batch-size", "16", "--micro-batch", "4"]},
 }
 HF_IDS = {"phobert-large": "vinai/phobert-large", "xlm-roberta-large": "FacebookAI/xlm-roberta-large", "vit5-base": "VietAI/vit5-base"}
 PHONER_GIT = "https://github.com/VinAIResearch/PhoNER_COVID19"
