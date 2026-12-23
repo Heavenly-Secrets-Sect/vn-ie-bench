@@ -48,7 +48,7 @@ def test_dry_run_end_to_end(tmp_path, monkeypatch):
     import subprocess
     r = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_session.py"), "--session", "1", "--dry-run"],
                        capture_output=True, text=True, cwd=ROOT)
-    assert "session 1 of round pilot1" in r.stdout
+    assert "session 1 of round pilot2" in r.stdout
     assert "dry run:" in r.stdout and "train_seq2seq.py" in r.stdout
 
 
