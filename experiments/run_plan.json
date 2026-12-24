@@ -1,25 +1,35 @@
 {
- "round": "pilot3",
+ "round": "pilot4",
  "rounds": [
-  "pilot3"
+  "pilot4"
  ],
  "budget_hours": 11.5,
  "gpus": 2,
  "created": "2026-12-24",
- "_doc": "Follow-up to pilot2, decided before looking at test: pilot2 trained g1_vit5 for 15 epochs against 30 for the taggers, so the K1 gap (tagger 0.9438 vs seq2seq 0.9179) is confounded with training budget. g1_vit5_e30 = same recipe, 30 epochs, dev generation every 2 epochs. Runs on T4 only. est_hours from pilot2: about 8.5 min per epoch with dev generation every epoch, so roughly 3.5-4.3 h per run (unmeasured).",
+ "_doc": "Planned after seeing pilot2 dev and test scores, before any pilot3 result. (a) g1_vit5_json_e30: second output format of G1 listed in docs/plan/pilot.md, 3 seeds. (b) learning-rate check at seed 42 for both sides of K1: g1 inline at 5e-5 and 3e-4 (1e-4 is pilot3), c6 at 2e-5 and 1e-4 (5e-5 is pilot2). Learning rate and format are chosen on dev F1 only. est_hours extrapolated from pilot2, unmeasured.",
  "sessions": [
   {
    "session": 1,
    "jobs": [
-    "g1_vit5_e30:42",
-    "g1_vit5_e30:123"
+    "g1_vit5_json_e30:42",
+    "g1_vit5_json_e30:123"
    ],
    "est_hours": 4.5
   },
   {
    "session": 2,
    "jobs": [
-    "g1_vit5_e30:2024"
+    "g1_vit5_json_e30:2024",
+    "g1_vit5_e30_lr3e4:42"
+   ],
+   "est_hours": 4.5
+  },
+  {
+   "session": 3,
+   "jobs": [
+    "g1_vit5_e30_lr5e5:42",
+    "c6_vit5_lr2e5:42",
+    "c6_vit5_lr1e4:42"
    ],
    "est_hours": 4.5
   }

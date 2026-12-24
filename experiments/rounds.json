@@ -3,7 +3,7 @@
  "rounds": {
   "pilot1": {
    "goal": "Pilot on PhoNER_COVID19: reproduce CR numbers, K1 gap and seed variance, alignment-contract arm (docs/plan/pilot.md).",
-   "status": "done 2026-12-23 (partial): seeds 123 and 2024 returned for cr_phobert_large, cr_xlmr_large, c6_vit5; g1_vit5 OOM on T4; seed 42 lost (account banned)"
+   "status": "done 2026-12-23 (partial): seeds 123 and 2024 returned for cr_phobert_large, cr_xlmr_large, c6_vit5; g1_vit5 OOM on T4; session 1 (seed 42) ended in error and its output was not retrieved, seed 42 rerun in pilot2"
   },
   "pilot2": {
    "goal": "Complete pilot1: seed 42 for all four systems, g1_vit5 for seeds 123 and 2024 with micro-batching.",
@@ -11,6 +11,10 @@
   },
   "pilot3": {
    "goal": "Equal-budget K1: g1_vit5 at 30 epochs (same as the taggers), three seeds, T4 only.",
+   "status": "running since 2026-12-24; planned after seeing pilot2 dev and test scores"
+  },
+  "pilot4": {
+   "goal": "G1 JSON format (3 seeds) and a learning-rate check for g1 and c6 at seed 42, chosen on dev.",
    "status": "planned 2026-12-24"
   }
  }

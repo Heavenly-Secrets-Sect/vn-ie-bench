@@ -32,6 +32,20 @@ SYSTEMS = {
     "g1_vit5_e30": {"script": "train_seq2seq.py", "model": "vit5-base", "est_hours": 3.5,
                     "args": ["--format", "inline", "--style", "square", "--variant", "inline-square-e30", "--epochs", "30", "--lr", "1e-4",
                              "--batch-size", "16", "--micro-batch", "4", "--eval-every", "2"]},
+    # pilot4: the JSON format of G1, and a learning-rate check for both sides of K1 (selected on dev).
+    "g1_vit5_json_e30": {"script": "train_seq2seq.py", "model": "vit5-base", "est_hours": 4.5,
+        "args": ["--format", "json", "--style", "pair", "--variant", "json-pair-e30", "--epochs", "30", "--lr", "1e-4",
+                 "--batch-size", "16", "--micro-batch", "4", "--eval-every", "2"]},
+    "g1_vit5_e30_lr3e4": {"script": "train_seq2seq.py", "model": "vit5-base", "est_hours": 4.5,
+        "args": ["--format", "inline", "--style", "square", "--variant", "inline-square-e30-lr3e4", "--epochs", "30", "--lr", "3e-4",
+                 "--batch-size", "16", "--micro-batch", "4", "--eval-every", "2"]},
+    "g1_vit5_e30_lr5e5": {"script": "train_seq2seq.py", "model": "vit5-base", "est_hours": 4.5,
+        "args": ["--format", "inline", "--style", "square", "--variant", "inline-square-e30-lr5e5", "--epochs", "30", "--lr", "5e-5",
+                 "--batch-size", "16", "--micro-batch", "4", "--eval-every", "2"]},
+    "c6_vit5_lr2e5": {"script": "train_tagger.py", "model": "vit5-base", "est_hours": 1.0,
+        "args": ["--unit", "syllable", "--arch", "t5", "--epochs", "30", "--lr", "2e-5", "--batch-size", "16"]},
+    "c6_vit5_lr1e4": {"script": "train_tagger.py", "model": "vit5-base", "est_hours": 1.0,
+        "args": ["--unit", "syllable", "--arch", "t5", "--epochs", "30", "--lr", "1e-4", "--batch-size", "16"]},
 }
 HF_IDS = {"phobert-large": "vinai/phobert-large", "xlm-roberta-large": "FacebookAI/xlm-roberta-large", "vit5-base": "VietAI/vit5-base"}
 PHONER_GIT = "https://github.com/VinAIResearch/PhoNER_COVID19"
