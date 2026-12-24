@@ -9,7 +9,7 @@ accelerator: gpu
 internet: true
 secrets: [HF_TOKEN]
 budget_hours: 11.5
-est_hours: 4.0                # session 1: 2,5 giờ (4 job, đã đo 47-100 phút mỗi job); session 2: 1,5 giờ (2 job g1_vit5 chưa đo)
+est_hours: 9.0                # 2 session x 4,5 giờ (g1_vit5_e30; ước lượng từ pilot2, chưa đo)
 
 # --- Phương án OFFLINE (repo private, hoặc dữ liệu cần agreement như VLSP): bỏ comment khối dưới và đặt `internet: false`, bỏ `secrets`.
 # Bot online không gắn được dataset riêng (datasetDataSources chỉ có ở nhánh offline của kaggle-push.js), nên dữ liệu bị hạn chế

@@ -1,31 +1,27 @@
 {
- "round": "pilot2",
+ "round": "pilot3",
  "rounds": [
-  "pilot2"
+  "pilot3"
  ],
  "budget_hours": 11.5,
  "gpus": 2,
- "created": "2026-12-23",
- "_doc": "Rerun after pilot1 (results in results_pilot1_s2/s3.zip; seed 42 lost with a banned account). Session 1 = all four systems at seed 42; session 2 = g1_vit5 at seeds 123 and 2024, which ran out of memory in pilot1 and now uses --micro-batch 4. est_hours from pilot1 measurements (phobert-large 64 min, xlmr-large 86-100 min, vit5 tagger 47 min; g1 unmeasured).",
+ "created": "2026-12-24",
+ "_doc": "Follow-up to pilot2, decided before looking at test: pilot2 trained g1_vit5 for 15 epochs against 30 for the taggers, so the K1 gap (tagger 0.9438 vs seq2seq 0.9179) is confounded with training budget. g1_vit5_e30 = same recipe, 30 epochs, dev generation every 2 epochs. Runs on T4 only. est_hours from pilot2: about 8.5 min per epoch with dev generation every epoch, so roughly 3.5-4.3 h per run (unmeasured).",
  "sessions": [
   {
    "session": 1,
-   "seed": 42,
    "jobs": [
-    "cr_phobert_large:42",
-    "cr_xlmr_large:42",
-    "c6_vit5:42",
-    "g1_vit5:42"
+    "g1_vit5_e30:42",
+    "g1_vit5_e30:123"
    ],
-   "est_hours": 2.5
+   "est_hours": 4.5
   },
   {
    "session": 2,
    "jobs": [
-    "g1_vit5:123",
-    "g1_vit5:2024"
+    "g1_vit5_e30:2024"
    ],
-   "est_hours": 1.5
+   "est_hours": 4.5
   }
  ]
 }

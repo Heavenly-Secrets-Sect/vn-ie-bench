@@ -7,7 +7,11 @@
   },
   "pilot2": {
    "goal": "Complete pilot1: seed 42 for all four systems, g1_vit5 for seeds 123 and 2024 with micro-batching.",
-   "status": "planned 2026-12-23"
+   "status": "done 2026-12-24: seed 42 for all four systems and g1_vit5 at seeds 123 and 2024 returned"
+  },
+  "pilot3": {
+   "goal": "Equal-budget K1: g1_vit5 at 30 epochs (same as the taggers), three seeds, T4 only.",
+   "status": "planned 2026-12-24"
   }
  }
 }
