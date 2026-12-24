@@ -11,10 +11,14 @@
   },
   "pilot3": {
    "goal": "Equal-budget K1: g1_vit5 at 30 epochs (same as the taggers), three seeds, T4 only.",
-   "status": "running since 2026-12-24; planned after seeing pilot2 dev and test scores"
+   "status": "done 2026-12-24: three seeds returned; planned after seeing pilot2 dev and test scores"
   },
   "pilot4": {
    "goal": "G1 JSON format (3 seeds) and a learning-rate check for g1 and c6 at seed 42, chosen on dev.",
+   "status": "done 2026-12-24: all seven jobs returned"
+  },
+  "pilot5": {
+   "goal": "g1 inline at 5e-5 for three seeds; lower rate (2e-5) and JSON at 5e-5 checked at seed 42.",
    "status": "planned 2026-12-24"
   }
  }

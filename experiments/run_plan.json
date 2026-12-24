@@ -1,37 +1,28 @@
 {
- "round": "pilot4",
+ "round": "pilot5",
  "rounds": [
-  "pilot4"
+  "pilot5"
  ],
  "budget_hours": 11.5,
  "gpus": 2,
  "created": "2026-12-24",
- "_doc": "Planned after seeing pilot2 dev and test scores, before any pilot3 result. (a) g1_vit5_json_e30: second output format of G1 listed in docs/plan/pilot.md, 3 seeds. (b) learning-rate check at seed 42 for both sides of K1: g1 inline at 5e-5 and 3e-4 (1e-4 is pilot3), c6 at 2e-5 and 1e-4 (5e-5 is pilot2). Learning rate and format are chosen on dev F1 only. est_hours extrapolated from pilot2, unmeasured.",
+ "_doc": "Planned after seeing pilot3 and pilot4 dev and test scores. On dev at seed 42, g1 inline scored 0.9360 at 5e-5, 0.9269 at 1e-4 and 0.9266 at 3e-4, so 5e-5 gets seeds 123 and 2024. 5e-5 was the lowest rate tried, so 2e-5 is checked at seed 42, and 5e-5 is checked for the JSON format at seed 42. Learning rate is chosen on dev F1 only. est_hours from pilot3/pilot4: inline 214-231 min, JSON 176-182 min per run.",
  "sessions": [
   {
    "session": 1,
    "jobs": [
-    "g1_vit5_json_e30:42",
-    "g1_vit5_json_e30:123"
+    "g1_vit5_e30_lr5e5:123",
+    "g1_vit5_e30_lr5e5:2024"
    ],
-   "est_hours": 4.5
+   "est_hours": 4.0
   },
   {
    "session": 2,
    "jobs": [
-    "g1_vit5_json_e30:2024",
-    "g1_vit5_e30_lr3e4:42"
+    "g1_vit5_e30_lr2e5:42",
+    "g1_vit5_json_e30_lr5e5:42"
    ],
-   "est_hours": 4.5
-  },
-  {
-   "session": 3,
-   "jobs": [
-    "g1_vit5_e30_lr5e5:42",
-    "c6_vit5_lr2e5:42",
-    "c6_vit5_lr1e4:42"
-   ],
-   "est_hours": 4.5
+   "est_hours": 4.0
   }
  ]
 }

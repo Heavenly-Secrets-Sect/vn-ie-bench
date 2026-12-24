@@ -4,12 +4,12 @@
 # ngay trong notebook (người chạy tải về theo điều khoản của VinAI: chỉ nghiên cứu, không phân phối lại).
 # `sessions` và `est_hours` phải khớp experiments/run_plan.json; workflow chặn release nếu lệch.
 notebook: vnie-ci             # chỉ dùng cho CI, đừng trùng notebook chạy tay: saveKernel thay source bằng launcher
-sessions: [1, 2, 3]
+sessions: [1, 2]
 accelerator: gpu
 internet: true
 secrets: [HF_TOKEN]
 budget_hours: 11.5
-est_hours: 13.5               # 3 session x 4,5 giờ (ngoại suy từ pilot2, chưa đo)
+est_hours: 8.0                # 2 session x 4 giờ (theo thời gian đo ở pilot3 và pilot4)
 
 # --- Phương án OFFLINE (repo private, hoặc dữ liệu cần agreement như VLSP): bỏ comment khối dưới và đặt `internet: false`, bỏ `secrets`.
 # Bot online không gắn được dataset riêng (datasetDataSources chỉ có ở nhánh offline của kaggle-push.js), nên dữ liệu bị hạn chế
