@@ -79,3 +79,25 @@ def test_word_oracle_loses_only_spans_that_cut_words():
     r = score(rows, Contract())
     assert (r["micro"]["fn"], r["micro"]["fp"]) == (14, 14)  # the 14 gold spans that cut a word, snapped outward
     assert r["micro"]["tp"] == sum(len(s.gold_spans) for s in sents) - 14
+
+
+@pytest.mark.parametrize("micro", [1, 3, 4])
+def test_micro_batches_give_the_full_batch_gradient(micro):
+    from transformers import XLMRobertaConfig, XLMRobertaModel
+    from vnie.tagger import Tagger, backward_batch
+    torch.manual_seed(0)
+    enc = XLMRobertaModel(XLMRobertaConfig(vocab_size=50, hidden_size=16, num_hidden_layers=2, num_attention_heads=2, intermediate_size=32,
+                                           max_position_embeddings=40, hidden_dropout_prob=0.0, attention_probs_dropout_prob=0.0, pad_token_id=1))
+    model = Tagger(enc, 16, 5, dropout=0.0).double()
+    items = [{"ids": [int(x) for x in torch.randint(5, 50, (n,))], "pos": list(range(n)), "y": [i % 5 for i in range(n)]}
+             for n in (3, 12, 7, 20, 5, 9, 1, 15)]  # uneven lengths: chunks hold different numbers of tokens
+
+    def grads(m):
+        model.zero_grad()
+        loss = backward_batch(model, items, 1, torch.device("cpu"), m)
+        return loss, torch.cat([p.grad.flatten() for p in model.parameters() if p.grad is not None])
+
+    full_loss, full = grads(0)
+    loss, g = grads(micro)
+    assert loss == pytest.approx(full_loss, abs=1e-6)
+    assert full.norm() > 0.01 and torch.allclose(g, full, atol=1e-6)

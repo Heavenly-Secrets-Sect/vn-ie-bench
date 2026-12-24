@@ -44,13 +44,15 @@ def test_job_command():
 
 def test_dry_run_end_to_end(tmp_path, monkeypatch):
     monkeypatch.setenv("CI_OUTPUT_DIR", str(tmp_path))
-    monkeypatch.setenv("MODEL_VIT5_BASE", "/m/vit5")
+    for k in ("VIT5_BASE", "PHOBERT_LARGE", "XLM_ROBERTA_LARGE"):  # whatever round is planned
+        monkeypatch.setenv(f"MODEL_{k}", f"/m/{k}")
     import subprocess
     r = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_session.py"), "--session", "1", "--dry-run"],
                        capture_output=True, text=True, cwd=ROOT)
     plan = json.loads((ROOT / "experiments" / "run_plan.json").read_text(encoding="utf-8"))
     assert f"session 1 of round {plan['round']}" in r.stdout
-    assert "dry run:" in r.stdout and "train_seq2seq.py" in r.stdout
+    script = rs.SYSTEMS[plan["sessions"][0]["jobs"][0].split(":")[0]]["script"]
+    assert "dry run:" in r.stdout and script in r.stdout
 
 
 def test_online_fallbacks(tmp_path, monkeypatch):

@@ -1,28 +1,39 @@
 {
- "round": "pilot5",
+ "round": "pilot6",
  "rounds": [
-  "pilot5"
+  "pilot6"
  ],
  "budget_hours": 11.5,
  "gpus": 2,
- "created": "2026-12-24",
- "_doc": "Planned after seeing pilot3 and pilot4 dev and test scores. On dev at seed 42, g1 inline scored 0.9360 at 5e-5, 0.9269 at 1e-4 and 0.9266 at 3e-4, so 5e-5 gets seeds 123 and 2024. 5e-5 was the lowest rate tried, so 2e-5 is checked at seed 42, and 5e-5 is checked for the JSON format at seed 42. Learning rate is chosen on dev F1 only. est_hours from pilot3/pilot4: inline 214-231 min, JSON 176-182 min per run.",
+ "created": "2026-12-25",
+ "_doc": "G-reproduce follow-up. pilot1/pilot2 scored above the published PhoNER numbers (PhoBERT-large 0.9528 vs 0.945, XLM-R-large 0.9547 vs 0.938) with a different recipe. These runs use the recipe stated in the paper: Adam, fixed learning rate 5e-5, batch 32, up to 30 epochs, early stopping after 5 epochs without a better dev F1. Not stated in the paper and chosen here: no warmup, no weight decay, gradient clipping at 1.0, fp16, first-subword softmax head at the encoder's learning rate. The paper averages 5 seeds; this uses 3. Expectation written before the run: within 0.5 F1 points of 0.945 and 0.938 if the pipeline matches; if not, look at data and scoring next.",
  "sessions": [
   {
    "session": 1,
+   "seed": 42,
    "jobs": [
-    "g1_vit5_e30_lr5e5:123",
-    "g1_vit5_e30_lr5e5:2024"
+    "cr_phobert_large_paper:42",
+    "cr_xlmr_large_paper:42"
    ],
-   "est_hours": 4.0
+   "est_hours": 2.0
   },
   {
    "session": 2,
+   "seed": 123,
    "jobs": [
-    "g1_vit5_e30_lr2e5:42",
-    "g1_vit5_json_e30_lr5e5:42"
+    "cr_phobert_large_paper:123",
+    "cr_xlmr_large_paper:123"
    ],
-   "est_hours": 4.0
+   "est_hours": 2.0
+  },
+  {
+   "session": 3,
+   "seed": 2024,
+   "jobs": [
+    "cr_phobert_large_paper:2024",
+    "cr_xlmr_large_paper:2024"
+   ],
+   "est_hours": 2.0
   }
  ]
 }

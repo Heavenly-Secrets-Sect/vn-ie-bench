@@ -53,6 +53,13 @@ SYSTEMS = {
     "g1_vit5_json_e30_lr5e5": {"script": "train_seq2seq.py", "model": "vit5-base", "est_hours": 3.8,
         "args": ["--format", "json", "--style", "pair", "--variant", "json-pair-e30-lr5e5", "--epochs", "30", "--lr", "5e-5",
                  "--batch-size", "16", "--micro-batch", "4", "--eval-every", "2"]},
+    # pilot6: recipe stated in the PhoNER paper (arXiv 2104.03879, section 4.1): Adam, fixed 5e-5, batch 32, up to 30 epochs, patience 5.
+    "cr_phobert_large_paper": {"script": "train_tagger.py", "model": "phobert-large", "est_hours": 1.6,
+        "args": ["--unit", "word", "--variant", "paper-recipe", "--epochs", "30", "--lr", "5e-5", "--head-lr", "5e-5", "--batch-size", "32", "--micro-batch", "16",
+                 "--weight-decay", "0", "--schedule", "constant", "--patience", "5", "--fp16"]},
+    "cr_xlmr_large_paper": {"script": "train_tagger.py", "model": "xlm-roberta-large", "est_hours": 1.6,
+        "args": ["--unit", "syllable", "--variant", "paper-recipe", "--epochs", "30", "--lr", "5e-5", "--head-lr", "5e-5", "--batch-size", "32", "--micro-batch", "16",
+                 "--weight-decay", "0", "--schedule", "constant", "--patience", "5", "--fp16"]},
 }
 HF_IDS = {"phobert-large": "vinai/phobert-large", "xlm-roberta-large": "FacebookAI/xlm-roberta-large", "vit5-base": "VietAI/vit5-base"}
 PHONER_GIT = "https://github.com/VinAIResearch/PhoNER_COVID19"

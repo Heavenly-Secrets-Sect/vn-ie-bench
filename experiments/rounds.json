@@ -19,7 +19,11 @@
   },
   "pilot5": {
    "goal": "g1 inline at 5e-5 for three seeds; lower rate (2e-5) and JSON at 5e-5 checked at seed 42.",
-   "status": "planned 2026-12-24"
+   "status": "done 2026-12-25: all four jobs returned"
+  },
+  "pilot6": {
+   "goal": "G-reproduce with the recipe stated in the PhoNER paper: PhoBERT-large and XLM-R-large, three seeds.",
+   "status": "planned 2026-12-25"
   }
  }
 }

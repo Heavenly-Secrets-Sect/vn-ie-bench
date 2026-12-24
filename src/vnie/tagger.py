@@ -182,3 +182,23 @@ def predict(model, items, id2label, pad_id, device, batch_size, unit):
                 "truncated_words": sum(1 for p in it["pos"] if p is None),
             })
     return rows
+
+
+def backward_batch(model, items, pad_id, device, micro=0, fp16=False, scale=lambda x: x):
+    """Accumulate the gradient of the mean token loss over `items`, `micro` sentences at a time (0 = all at once).
+
+    Each chunk's summed loss is divided by the token count of the whole batch, so the gradient equals that of the
+    full batch (up to dropout). Returns the batch loss."""
+    ids, mask, y = make_batch(items, pad_id, device)
+    n_tokens = (y != -100).sum().clamp(min=1)
+    micro = micro or len(items)
+    total = 0.0
+    for m in range(0, len(items), micro):
+        width = int(mask[m: m + micro].sum(1).max())  # drop padding this chunk does not need
+        with torch.autocast(device.type, enabled=fp16 and device.type == "cuda", dtype=torch.float16):
+            logits = model(ids[m: m + micro, :width], mask[m: m + micro, :width])
+        loss = nn.functional.cross_entropy(logits.float().reshape(-1, logits.size(-1)), y[m: m + micro, :width].reshape(-1),
+                                           ignore_index=-100, reduction="sum") / n_tokens
+        scale(loss).backward()
+        total += float(loss.detach())
+    return total

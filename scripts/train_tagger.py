@@ -24,7 +24,7 @@ from vnie.contract import Contract  # noqa: E402
 from vnie.phoner import load_split  # noqa: E402
 from vnie.runio import run_dir, update_run_config, write_json, write_jsonl, write_run_config  # noqa: E402
 from vnie.scorer import score  # noqa: E402
-from vnie.tagger import (Tagger, label_inventory, load_encoder, load_tokenizer, make_batch, predict, prepare, set_seed)  # noqa: E402
+from vnie.tagger import (Tagger, backward_batch, label_inventory, load_encoder, load_tokenizer, predict, prepare, set_seed)  # noqa: E402
 
 
 def main():
@@ -42,9 +42,12 @@ def main():
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--head-lr", type=float, default=1e-3)
     ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--micro-batch", type=int, default=0, help="gradient accumulation: sentences per forward pass; 0 = whole batch")
     ap.add_argument("--max-len", type=int, default=256)
     ap.add_argument("--warmup", type=float, default=0.1)
     ap.add_argument("--weight-decay", type=float, default=0.01)
+    ap.add_argument("--schedule", default="linear", choices=["linear", "constant"], help="linear: warmup then linear decay; constant: fixed learning rate, no warmup")
+    ap.add_argument("--patience", type=int, default=0, help="stop after this many epochs in a row without a better dev F1; 0 = never")
     ap.add_argument("--fp16", action="store_true")
     ap.add_argument("--limit-train", type=int, default=0)
     ap.add_argument("--smoke", action="store_true")
@@ -99,9 +102,11 @@ def main():
     head_params = [p for n, p in model.named_parameters() if not n.startswith("encoder.")]
     opt = torch.optim.AdamW([{"params": enc_params, "lr": a.lr}, {"params": head_params, "lr": a.head_lr}], weight_decay=a.weight_decay)
     steps = a.epochs * math.ceil(len(tr) / a.batch_size)
-    sched = get_linear_schedule_with_warmup(opt, int(a.warmup * steps), steps)
+    if a.schedule == "constant":
+        sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda _: 1.0)
+    else:
+        sched = get_linear_schedule_with_warmup(opt, int(a.warmup * steps), steps)
     scaler = torch.amp.GradScaler("cuda", enabled=a.fp16 and device.type == "cuda")
-    lossf = nn.CrossEntropyLoss(ignore_index=-100)
     ref = Contract()
 
     history, best, best_state, t_start = [], -1.0, None, time.time()
@@ -110,18 +115,15 @@ def main():
         order = torch.randperm(len(tr)).tolist()
         total = 0.0
         for b in range(0, len(order), a.batch_size):
-            ids, mask, y = make_batch([tr[i] for i in order[b: b + a.batch_size]], pad_id, device)
-            with torch.autocast(device.type, enabled=a.fp16 and device.type == "cuda", dtype=torch.float16):
-                logits = model(ids, mask)
-            loss = lossf(logits.float().view(-1, logits.size(-1)), y.view(-1))
+            items = [tr[i] for i in order[b: b + a.batch_size]]
             opt.zero_grad(set_to_none=True)
-            scaler.scale(loss).backward()
+            loss = backward_batch(model, items, pad_id, device, a.micro_batch, a.fp16, scaler.scale)
             scaler.unscale_(opt)
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             scaler.step(opt)
             scaler.update()
             sched.step()
-            total += float(loss) * len(ids)
+            total += loss * len(items)
         dev_rows = predict(model, dv, id2label, pad_id, device, 64, a.unit)
         f1 = score(dev_rows, ref)["f1"]
         history.append({"epoch": epoch, "train_loss": total / len(tr), "dev_f1": f1, "minutes": (time.time() - t_start) / 60})
@@ -129,6 +131,9 @@ def main():
         if f1 > best:
             best, best_epoch = f1, epoch
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+        elif a.patience and epoch - best_epoch >= a.patience:
+            print(f"early stop: no better dev F1 since epoch {best_epoch}", flush=True)
+            break
     model.load_state_dict(best_state)
     dev_rows = predict(model, dv, id2label, pad_id, device, 64, a.unit)
     test_rows = predict(model, te, id2label, pad_id, device, 64, a.unit)
