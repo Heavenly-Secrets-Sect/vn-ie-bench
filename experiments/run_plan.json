@@ -6,93 +6,25 @@
  "budget_hours": 5.8,
  "gpus": 2,
  "created": "2026-12-26",
- "_doc": "Follow-up to pilot7, planned after seeing its test scores, so everything here is exploratory. (A) Decoding: on VietMed-NER c6 lost to g1 inline by 2.92 test points and about 16% of its test sentences held an invalid BIO sequence. c6_vit5_viterbi keeps the c6 recipe and decodes the best valid sequence; c6_vit5_crf also learns transitions. Written before the run: invalid sequences do not explain the deficit if g1 inline (pilot7 runs) stays ahead of both variants on VietMed test with a 95% paired sentence-bootstrap interval that excludes 0; they explain it if either interval contains 0 or changes sign. The same two variants run on PhoNER to see whether c6's lead there grows. (B) Data scale (H4): c6 and g1 inline on a random 25% and 10% of train, nested within a seed, drawn with the run seed. Epochs are 120 and 300 so that the number of updates and of dev evaluations matches the full runs; the label set comes from the full train set. Expectation from the thesis: g1 loses more than c6 as data shrinks. (C) XLM-R-large on VietMed-NER, with argmax and with constrained decoding, as the strong classification reference. (D) g1 JSON at 5e-5 on PhoNER for seeds 123 and 2024, so that the JSON rows of both datasets use one learning rate. Sessions are ordered from short to long because the bot gives the first session to the account with the least quota left.",
+ "_doc": "Follow-up to pilot7, planned after seeing its test scores, so everything here is exploratory. (A) Decoding: on VietMed-NER c6 lost to g1 inline by 2.92 test points and about 16% of its test sentences held an invalid BIO sequence. c6_vit5_viterbi keeps the c6 recipe and decodes the best valid sequence; c6_vit5_crf also learns transitions. Written before the run: invalid sequences do not explain the deficit if g1 inline (pilot7 runs) stays ahead of both variants on VietMed test with a 95% paired sentence-bootstrap interval that excludes 0; they explain it if either interval contains 0 or changes sign. The same two variants run on PhoNER to see whether c6's lead there grows. (B) Data scale (H4): c6 and g1 inline on a random 25% and 10% of train, nested within a seed, drawn with the run seed. Epochs are 120 and 300 so that the number of updates and of dev evaluations matches the full runs; the label set comes from the full train set. Expectation from the thesis: g1 loses more than c6 as data shrinks. (C) XLM-R-large on VietMed-NER, with argmax and with constrained decoding, as the strong classification reference. (D) g1 JSON at 5e-5 on PhoNER for seeds 123 and 2024, so that the JSON rows of both datasets use one learning rate. Sessions are ordered from short to long because the bot gives the first session to the account with the least quota left. -- Release pilot8.1: sessions 1 and 7 of release pilot8 (commit 0a2dcf1, which holds the plan for sessions 1 to 7) both went to an account with 3.1 h of quota left. Session 8 repeats all of session 7 and the six c6 decoding runs of session 1 on another account. Decided before any result was seen: where a job finished in both places, the session 8 run is the one used.",
  "sessions": [
   {
-   "session": 1,
+   "session": 8,
    "jobs": [
-    "g1_vit5_f25:42:vietmed",
+    "g1_vit5_f10:42:vietmed",
+    "g1_vit5_f10:123:vietmed",
+    "g1_vit5_f10:2024:vietmed",
     "c6_vit5_viterbi:42:vietmed",
     "c6_vit5_viterbi:123:vietmed",
     "c6_vit5_viterbi:2024:vietmed",
     "c6_vit5_crf:42:vietmed",
     "c6_vit5_crf:123:vietmed",
-    "c6_vit5_crf:2024:vietmed"
-   ],
-   "est_hours": 2.8
-  },
-  {
-   "session": 2,
-   "jobs": [
-    "g1_vit5_json_e30_lr5e5:123",
-    "g1_vit5_json_e30_lr5e5:2024",
-    "c6_vit5_viterbi:42",
-    "c6_vit5_viterbi:123"
-   ],
-   "est_hours": 4.3
-  },
-  {
-   "session": 3,
-   "jobs": [
-    "g1_vit5_f25:123:vietmed",
-    "g1_vit5_f25:2024:vietmed",
-    "c6_vit5_crf:42",
-    "c6_vit5_crf:123",
-    "c6_vit5_crf:2024",
-    "c6_vit5_viterbi:2024"
-   ],
-   "est_hours": 4.8
-  },
-  {
-   "session": 4,
-   "jobs": [
-    "g1_vit5_f25:42",
-    "g1_vit5_f10:42",
-    "c6_vit5_f25:42",
-    "c6_vit5_f10:42",
-    "c6_vit5_f25:42:vietmed",
-    "c6_vit5_f10:42:vietmed",
-    "cr_xlmr_large_viterbi:42:vietmed"
-   ],
-   "est_hours": 5.5
-  },
-  {
-   "session": 5,
-   "jobs": [
-    "g1_vit5_f25:123",
-    "g1_vit5_f10:123",
-    "c6_vit5_f25:123",
-    "c6_vit5_f10:123",
-    "c6_vit5_f25:123:vietmed",
-    "c6_vit5_f10:123:vietmed",
-    "cr_xlmr_large_viterbi:123:vietmed"
-   ],
-   "est_hours": 5.5
-  },
-  {
-   "session": 6,
-   "jobs": [
-    "g1_vit5_f25:2024",
-    "g1_vit5_f10:2024",
-    "c6_vit5_f25:2024",
-    "c6_vit5_f10:2024",
-    "c6_vit5_f25:2024:vietmed",
-    "c6_vit5_f10:2024:vietmed",
-    "cr_xlmr_large_viterbi:2024:vietmed"
-   ],
-   "est_hours": 5.5
-  },
-  {
-   "session": 7,
-   "jobs": [
-    "g1_vit5_f10:42:vietmed",
-    "g1_vit5_f10:123:vietmed",
-    "g1_vit5_f10:2024:vietmed",
+    "c6_vit5_crf:2024:vietmed",
     "cr_xlmr_large:42:vietmed",
     "cr_xlmr_large:123:vietmed",
     "cr_xlmr_large:2024:vietmed"
    ],
-   "est_hours": 4.8
+   "est_hours": 5.8
   }
  ]
 }

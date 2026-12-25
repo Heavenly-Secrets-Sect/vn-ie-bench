@@ -4,12 +4,13 @@
 # ngay trong notebook, VietMed-NER tải từ Hugging Face theo revision cố định (người chạy tải về theo điều khoản của VinAI: chỉ nghiên cứu, không phân phối lại).
 # `sessions` và `est_hours` phải khớp experiments/run_plan.json; workflow chặn release nếu lệch.
 notebook: vnie-ci             # chỉ dùng cho CI, đừng trùng notebook chạy tay: saveKernel thay source bằng launcher
-sessions: [1, 2, 3, 4, 5, 6, 7]
+sessions: [8]
+accounts: [KIETNT]            # tùy chọn: ghim account theo tên trong bot; bỏ dòng này để bot tự chọn
 accelerator: gpu
 internet: true
 secrets: [HF_TOKEN]
 budget_hours: 5.8
-est_hours: 33.2               # 7 session, ước theo thời gian đo ở pilot5 và pilot7 (CRF chưa đo)
+est_hours: 5.8                # 1 session
 
 # --- Phương án OFFLINE (repo private, hoặc dữ liệu cần agreement như VLSP): bỏ comment khối dưới và đặt `internet: false`, bỏ `secrets`.
 # Bot online không gắn được dataset riêng (datasetDataSources chỉ có ở nhánh offline của kaggle-push.js), nên dữ liệu bị hạn chế

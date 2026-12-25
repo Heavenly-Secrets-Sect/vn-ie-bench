@@ -52,10 +52,11 @@ def test_dry_run_end_to_end(tmp_path, monkeypatch):
     for k in ("VIT5_BASE", "PHOBERT_LARGE", "XLM_ROBERTA_LARGE"):  # whatever round is planned
         monkeypatch.setenv(f"MODEL_{k}", f"/m/{k}")
     import subprocess
-    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_session.py"), "--session", "1", "--dry-run"],
-                       capture_output=True, text=True, cwd=ROOT)
     plan = json.loads((ROOT / "experiments" / "run_plan.json").read_text(encoding="utf-8"))
-    assert f"session 1 of round {plan['round']}" in r.stdout
+    first = plan["sessions"][0]["session"]
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_session.py"), "--session", str(first), "--dry-run"],
+                       capture_output=True, text=True, cwd=ROOT)
+    assert f"session {first} of round {plan['round']}" in r.stdout
     script = rs.SYSTEMS[plan["sessions"][0]["jobs"][0].split(":")[0]]["script"]
     assert "dry run:" in r.stdout and script in r.stdout
 
