@@ -60,7 +60,25 @@ SYSTEMS = {
     "cr_xlmr_large_paper": {"script": "train_tagger.py", "model": "xlm-roberta-large", "est_hours": 1.6,
         "args": ["--unit", "syllable", "--variant", "paper-recipe", "--epochs", "30", "--lr", "5e-5", "--head-lr", "5e-5", "--batch-size", "32", "--micro-batch", "16",
                  "--weight-decay", "0", "--schedule", "constant", "--patience", "5", "--fp16"]},
+    # pilot8: does the VietMed-NER deficit of c6 come from invalid tag sequences? Same recipe as c6_vit5, other decoding.
+    "c6_vit5_viterbi": {"script": "train_tagger.py", "model": "vit5-base", "est_hours": 1.0,
+        "args": ["--variant", "viterbi", "--decode", "viterbi", "--epochs", "30", "--unit", "syllable", "--arch", "t5", "--lr", "5e-5", "--batch-size", "16"]},
+    "c6_vit5_crf": {"script": "train_tagger.py", "model": "vit5-base", "est_hours": 1.5,
+        "args": ["--variant", "crf", "--decode", "crf", "--epochs", "30", "--unit", "syllable", "--arch", "t5", "--lr", "5e-5", "--batch-size", "16"]},
+    "cr_xlmr_large_viterbi": {"script": "train_tagger.py", "model": "xlm-roberta-large", "est_hours": 1.6,
+        "args": ["--unit", "syllable", "--variant", "viterbi", "--decode", "viterbi", "--epochs", "30", "--lr", "2e-5", "--batch-size", "16", "--fp16"]},
+    # pilot8, data scale: 25% of train with the same number of updates and of dev evaluations as the full runs.
+    "c6_vit5_f25": {"script": "train_tagger.py", "model": "vit5-base", "est_hours": 1.0,
+        "args": ["--variant", "f25", "--train-fraction", "0.25", "--epochs", "120", "--eval-every", "4", "--unit", "syllable", "--arch", "t5", "--lr", "5e-5", "--batch-size", "16"]},
+    "g1_vit5_f25": {"script": "train_seq2seq.py", "model": "vit5-base", "est_hours": 4.0,
+        "args": ["--variant", "inline-square-f25", "--train-fraction", "0.25", "--epochs", "120", "--eval-every", "8", "--format", "inline", "--style", "square", "--lr", "5e-5", "--batch-size", "16", "--micro-batch", "4"]},
+    # pilot8, data scale: 10% of train with the same number of updates and of dev evaluations as the full runs.
+    "c6_vit5_f10": {"script": "train_tagger.py", "model": "vit5-base", "est_hours": 1.0,
+        "args": ["--variant", "f10", "--train-fraction", "0.1", "--epochs", "300", "--eval-every", "10", "--unit", "syllable", "--arch", "t5", "--lr", "5e-5", "--batch-size", "16"]},
+    "g1_vit5_f10": {"script": "train_seq2seq.py", "model": "vit5-base", "est_hours": 4.0,
+        "args": ["--variant", "inline-square-f10", "--train-fraction", "0.1", "--epochs", "300", "--eval-every", "20", "--format", "inline", "--style", "square", "--lr", "5e-5", "--batch-size", "16", "--micro-batch", "4"]},
 }
+EST_FACTOR = {"phoner": 1.0, "vietmed": 0.6}  # measured in pilot7: c6 0.41, g1 0.60 of the PhoNER time
 HF_IDS = {"phobert-large": "vinai/phobert-large", "xlm-roberta-large": "FacebookAI/xlm-roberta-large", "vit5-base": "VietAI/vit5-base"}
 PHONER_GIT = "https://github.com/VinAIResearch/PhoNER_COVID19"
 MODEL_TOKENS = {"phobert-large": ("phobert", "large"), "xlm-roberta-large": ("xlm", "large"), "vit5-base": ("vit5",)}
@@ -196,7 +214,7 @@ def main():
                 if not queue:
                     return
                 job = queue.pop(0)
-                est = SYSTEMS[job.split(":")[0]]["est_hours"]
+                est = SYSTEMS[job.split(":")[0]]["est_hours"] * EST_FACTOR[parse_job(job)[2]]
                 if not fits((time.time() - t0) / 3600, est, budget):
                     log(f"skip {job}: estimated {est} h does not fit the remaining budget")
                     failed.append(job)

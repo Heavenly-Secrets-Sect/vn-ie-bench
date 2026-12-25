@@ -19,7 +19,7 @@ import torch  # noqa: E402
 from transformers import T5Config, T5ForConditionalGeneration, get_linear_schedule_with_warmup  # noqa: E402
 
 from vnie.contract import Contract  # noqa: E402
-from vnie.datasets import LOADERS, data_files, load_split  # noqa: E402
+from vnie.datasets import LOADERS, data_files, load_split, training_subset  # noqa: E402
 from vnie.runio import run_dir, update_run_config, write_json, write_jsonl, write_run_config  # noqa: E402
 from vnie.scorer import score  # noqa: E402
 from vnie.seq2seq import collate, encode_pairs, generate_rows, make_pair, normalizer_for, oracle_rows  # noqa: E402
@@ -48,6 +48,7 @@ def main():
     ap.add_argument("--weight-decay", type=float, default=0.01)
     ap.add_argument("--eval-every", type=int, default=1)
     ap.add_argument("--bf16", action="store_true")
+    ap.add_argument("--train-fraction", type=float, default=1.0, help="random part of the training set, drawn with --seed; the label set still comes from all of it")
     ap.add_argument("--limit-train", type=int, default=0)
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
@@ -62,6 +63,7 @@ def main():
     if a.limit_train:
         train, dev, test = train[: a.limit_train], dev[: a.limit_train], test[: a.limit_train]
     inventory = {g.type for s in train for g in s.gold_spans}
+    train = training_subset(train, a.train_fraction, a.seed)
 
     tok = load_tokenizer(a.model)
     norm = normalizer_for(tok)
@@ -82,7 +84,7 @@ def main():
     write_run_config(out, system=a.system, dataset=a.dataset, variant=a.variant, seed=a.seed, model_id=a.model,
                      hyperparameters={k: v for k, v in vars(a).items() if k not in ("data_root", "out_root")},
                      data_files=data_files(a.dataset, root), decoding={"num_beams": 1, "do_sample": False, "max_new_tokens": a.max_target},
-                     extra={"inventory": sorted(inventory), "oracle_f1_ceiling": ceiling, "truncated_targets": trunc,
+                     extra={"train_sentences": len(train), "inventory": sorted(inventory), "oracle_f1_ceiling": ceiling, "truncated_targets": trunc,
                             "tokens_changed_by_normaliser": [sum(p["changed"] for p in x) for x in (tr, dv, te)], "smoke": a.smoke})
 
     nd = ["bias", "layer_norm.weight"]

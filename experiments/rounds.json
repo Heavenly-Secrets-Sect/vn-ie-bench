@@ -27,7 +27,11 @@
   },
   "pilot7": {
    "goal": "K1 (c6 against g1 inline and JSON) on VietMed-NER, three seeds, recipes unchanged from PhoNER.",
-   "status": "planned 2026-12-25"
+   "status": "done 2026-12-25: all 9 runs returned, exit 0. Contract-reference test micro F1, 3-seed mean: c6 0.6536, g1 inline 0.6828, g1 JSON 0.6371. By the rule written before the run: c6 minus inline is -2.92 points [-3.53, -2.37], so the PhoNER gap does not repeat (the sign reverses); c6 minus JSON is +1.65 [1.04, 2.34], so it repeats."
+  },
+  "pilot8": {
+   "goal": "c6 with constrained decoding and with a CRF; 25% and 10% of train for c6 and g1 inline; XLM-R-large on VietMed-NER; JSON at 5e-5 on PhoNER.",
+   "status": "planned 2026-12-26"
   }
  }
 }

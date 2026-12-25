@@ -21,7 +21,7 @@ from torch import nn  # noqa: E402
 from transformers import AutoConfig, get_linear_schedule_with_warmup  # noqa: E402
 
 from vnie.contract import Contract  # noqa: E402
-from vnie.datasets import LOADERS, data_files, load_split  # noqa: E402
+from vnie.datasets import LOADERS, data_files, load_split, training_subset  # noqa: E402
 from vnie.runio import run_dir, update_run_config, write_json, write_jsonl, write_run_config  # noqa: E402
 from vnie.scorer import score  # noqa: E402
 from vnie.tagger import (Tagger, backward_batch, label_inventory, load_encoder, load_tokenizer, predict, prepare, set_seed)  # noqa: E402
@@ -49,6 +49,9 @@ def main():
     ap.add_argument("--schedule", default="linear", choices=["linear", "constant"], help="linear: warmup then linear decay; constant: fixed learning rate, no warmup")
     ap.add_argument("--patience", type=int, default=0, help="stop after this many epochs in a row without a better dev F1; 0 = never")
     ap.add_argument("--fp16", action="store_true")
+    ap.add_argument("--decode", default="argmax", choices=["argmax", "viterbi", "crf"], help="viterbi: best valid BIO sequence at test time; crf: also learn transitions")
+    ap.add_argument("--eval-every", type=int, default=1)
+    ap.add_argument("--train-fraction", type=float, default=1.0, help="random part of the training set, drawn with --seed; the label set still comes from all of it")
     ap.add_argument("--limit-train", type=int, default=0)
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
@@ -67,6 +70,7 @@ def main():
     else:
         dropped = [0, 0, 0]
     labels, types = label_inventory(train)
+    train = training_subset(train, a.train_fraction, a.seed)
     label2id = {l: i for i, l in enumerate(labels)}
     id2label = {i: l for l, i in label2id.items()}
 
@@ -87,12 +91,12 @@ def main():
         a.epochs, a.batch_size = 2, 8
     else:
         enc, hidden = load_encoder(a.model, a.arch)
-    model = Tagger(enc, hidden, len(labels)).to(device)
+    model = Tagger(enc, hidden, len(labels), decode=a.decode, labels=labels).to(device)
 
     write_run_config(out, system=a.system, dataset=a.dataset, variant=a.variant, seed=a.seed, model_id=a.model,
                      hyperparameters={k: v for k, v in vars(a).items() if k not in ("data_root", "out_root")},
                      data_files=data_files(a.dataset, root),
-                     extra={"labels": labels, "types": types, "sentences_dropped_no_word_tokens": dropped, "smoke": a.smoke})
+                     extra={"labels": labels, "types": types, "sentences_dropped_no_word_tokens": dropped, "train_sentences": len(train), "smoke": a.smoke})
 
     tr = prepare(train, tokenizer, a.unit, label2id, a.max_len)
     dv = prepare(dev, tokenizer, a.unit, label2id, a.max_len)
@@ -124,6 +128,10 @@ def main():
             scaler.update()
             sched.step()
             total += loss * len(items)
+        if epoch % a.eval_every and epoch != a.epochs:
+            history.append({"epoch": epoch, "train_loss": total / len(tr), "minutes": (time.time() - t_start) / 60})
+            print(json.dumps(history[-1]), flush=True)
+            continue
         dev_rows = predict(model, dv, id2label, pad_id, device, 64, a.unit)
         f1 = score(dev_rows, ref)["f1"]
         history.append({"epoch": epoch, "train_loss": total / len(tr), "dev_f1": f1, "minutes": (time.time() - t_start) / 60})

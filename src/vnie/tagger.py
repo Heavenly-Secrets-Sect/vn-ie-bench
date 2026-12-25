@@ -14,6 +14,7 @@ import torch
 from torch import nn
 
 from .align import to_syllable_span, to_word_span, word_offsets
+from .crf import CRF, bio_constraints, pack_words, viterbi
 from .phoner import bio_spans
 
 
@@ -85,11 +86,16 @@ def encode(tokenizer, words, max_len):
 
 
 class Tagger(nn.Module):
-    def __init__(self, encoder, hidden, n_labels, dropout=0.1):
+    """decode: argmax (each word on its own) | viterbi (best valid BIO sequence of the softmax tagger) | crf. The last two need `labels`."""
+
+    def __init__(self, encoder, hidden, n_labels, dropout=0.1, decode="argmax", labels=None):
         super().__init__()
         self.encoder = encoder
         self.drop = nn.Dropout(dropout)
         self.head = nn.Linear(hidden, n_labels)
+        self.decode = decode
+        self.crf = CRF(labels) if decode == "crf" else None
+        self.constraints = bio_constraints(labels) if decode == "viterbi" else None
 
     def forward(self, input_ids, attention_mask):
         h = self.encoder(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state
@@ -148,6 +154,9 @@ def predict(model, items, id2label, pad_id, device, batch_size, unit):
     """Returns prediction rows (syllable spans) for items."""
     model.eval()
     rows = []
+    decode = getattr(model, "decode", "argmax")
+    if decode != "argmax":
+        start, trans = (x.float().cpu() for x in (model.crf.scores() if decode == "crf" else model.constraints))
     for b in range(0, len(items), batch_size):
         chunk = items[b: b + batch_size]
         ids, mask, _ = make_batch([{**c, "y": [None] * len(c["pos"])} for c in chunk], pad_id, device)
@@ -157,14 +166,21 @@ def predict(model, items, id2label, pad_id, device, batch_size, unit):
             torch.cuda.synchronize()
         ms = (time.perf_counter() - t0) * 1000 / len(chunk)
         probs = torch.softmax(logits, dim=-1).cpu()
+        emissions = None if decode == "argmax" else (logits if decode == "crf" else torch.log_softmax(logits, dim=-1)).cpu()
         for k, it in enumerate(chunk):
             tags, conf = [], []
+            kept = [p for p in it["pos"] if p is not None]
+            path = dict(zip(kept, viterbi(emissions[k, kept], start, trans))) if decode != "argmax" and kept else None
             for p in it["pos"]:
                 if p is None:
                     tags.append("O")
                     conf.append(None)
                 else:
-                    pr, ix = probs[k, p].max(dim=-1)
+                    if path is None:
+                        pr, ix = probs[k, p].max(dim=-1)
+                    else:  # the softmax probability of the chosen label
+                        ix = path[p]
+                        pr = probs[k, p, ix]
                     tags.append(id2label[int(ix)])
                     conf.append(round(float(pr), 4))
             spans, invalid = bio_spans(tags)
@@ -197,8 +213,12 @@ def backward_batch(model, items, pad_id, device, micro=0, fp16=False, scale=lamb
         width = int(mask[m: m + micro].sum(1).max())  # drop padding this chunk does not need
         with torch.autocast(device.type, enabled=fp16 and device.type == "cuda", dtype=torch.float16):
             logits = model(ids[m: m + micro, :width], mask[m: m + micro, :width])
-        loss = nn.functional.cross_entropy(logits.float().reshape(-1, logits.size(-1)), y[m: m + micro, :width].reshape(-1),
-                                           ignore_index=-100, reduction="sum") / n_tokens
+        gold = y[m: m + micro, :width]
+        if getattr(model, "crf", None) is not None:
+            loss = model.crf.nll(*pack_words(logits.float(), gold)) / n_tokens
+        else:
+            loss = nn.functional.cross_entropy(logits.float().reshape(-1, logits.size(-1)), gold.reshape(-1),
+                                               ignore_index=-100, reduction="sum") / n_tokens
         scale(loss).backward()
         total += float(loss.detach())
     return total
