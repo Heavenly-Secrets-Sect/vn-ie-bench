@@ -1,4 +1,4 @@
-"""Train and evaluate a token-classification system (CR, C6) on PhoNER_COVID19; writes the run directory.
+"""Train and evaluate a token-classification system (CR, C6) on one dataset (--dataset); writes the run directory.
 
     python3 scripts/train_tagger.py --model vinai/phobert-large --unit word --system cr_phobert_large --seed 42 \
         --data-root data/kaggle_upload/phoner-covid19 --out-root outputs --epochs 30 --lr 2e-5
@@ -21,7 +21,7 @@ from torch import nn  # noqa: E402
 from transformers import AutoConfig, get_linear_schedule_with_warmup  # noqa: E402
 
 from vnie.contract import Contract  # noqa: E402
-from vnie.phoner import load_split  # noqa: E402
+from vnie.datasets import LOADERS, data_files, load_split  # noqa: E402
 from vnie.runio import run_dir, update_run_config, write_json, write_jsonl, write_run_config  # noqa: E402
 from vnie.scorer import score  # noqa: E402
 from vnie.tagger import (Tagger, backward_batch, label_inventory, load_encoder, load_tokenizer, predict, prepare, set_seed)  # noqa: E402
@@ -34,7 +34,7 @@ def main():
     ap.add_argument("--unit", default="syllable", choices=["syllable", "word"])
     ap.add_argument("--system", required=True)
     ap.add_argument("--variant", default="base")
-    ap.add_argument("--dataset", default="phoner")
+    ap.add_argument("--dataset", default="phoner", choices=sorted(LOADERS))
     ap.add_argument("--data-root", required=True)
     ap.add_argument("--out-root", default="outputs")
     ap.add_argument("--seed", type=int, default=42)
@@ -57,7 +57,7 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     out = run_dir(a.out_root, a.system, a.dataset, a.variant, a.seed)
     root = Path(a.data_root)
-    train, dev, test = (load_split(root, s) for s in ("train", "dev", "test"))
+    train, dev, test = (load_split(a.dataset, root, s) for s in ("train", "dev", "test"))
     if a.limit_train:
         train, dev, test = train[: a.limit_train], dev[: a.limit_train], test[: a.limit_train]
     if a.unit == "word":  # a few sentences have no aligned word tokens (1 in dev); they cannot be fed to a word-input system
@@ -91,7 +91,7 @@ def main():
 
     write_run_config(out, system=a.system, dataset=a.dataset, variant=a.variant, seed=a.seed, model_id=a.model,
                      hyperparameters={k: v for k, v in vars(a).items() if k not in ("data_root", "out_root")},
-                     data_files=sorted(p for p in root.rglob("*.conll")),
+                     data_files=data_files(a.dataset, root),
                      extra={"labels": labels, "types": types, "sentences_dropped_no_word_tokens": dropped, "smoke": a.smoke})
 
     tr = prepare(train, tokenizer, a.unit, label2id, a.max_len)

@@ -2,7 +2,7 @@
 
     python scripts/run_session.py --session 1 [--budget-hours 9] [--dry-run]
 
-Jobs are "<system>:<seed>". Two workers, one per GPU (CUDA_VISIBLE_DEVICES), take jobs in order; a job is skipped when
+Jobs are "<system>:<seed>" (PhoNER_COVID19) or "<system>:<seed>:<dataset>". Two workers, one per GPU (CUDA_VISIBLE_DEVICES), take jobs in order; a job is skipped when
 its estimated time no longer fits the budget. After every finished job the results are re-zipped so a cut-off session
 keeps what is done. Model and data folders are found by searching /kaggle/input; nothing is downloaded.
 Hyperparameters below are PILOT DEFAULTS (docs/plan/pilot.md), not the final protocol.
@@ -98,7 +98,27 @@ def download_phoner(dest):
     return str(dest / "data")
 
 
-def resolve_data(input_dir="/kaggle/input", online=False, download_dir=None):
+def download_vietmed(dest):
+    """Text columns of the public Hugging Face release (pinned revision, checksums verified by the script)."""
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "prepare_vietmed.py"), "--out", str(dest), "--download"], check=True)
+    return str(dest)
+
+
+def parse_job(job):
+    """(system, seed, dataset)"""
+    name, seed, *rest = job.split(":")
+    return name, seed, rest[0] if rest else "phoner"
+
+
+def resolve_data(input_dir="/kaggle/input", online=False, download_dir=None, dataset="phoner"):
+    tmp = Path(os.environ.get("TMPDIR", "/tmp"))
+    if dataset == "vietmed":
+        local = ROOT / "data" / "vietmed-ner"
+        if (local / "test.jsonl").exists():
+            return str(local)
+        if online:
+            return download_vietmed(download_dir or tmp / "VietMed-NER")
+        raise FileNotFoundError("VietMed-NER not found: run scripts/prepare_vietmed.py, or run with --online")
     found = find_dir(input_dir, "train_syllable.conll")
     if found:
         return str(found.parent)  # the folder that holds syllable/ and word/
@@ -106,15 +126,15 @@ def resolve_data(input_dir="/kaggle/input", online=False, download_dir=None):
     if local.exists():
         return str(local)
     if online:
-        return download_phoner(download_dir or (Path(os.environ.get("TMPDIR", "/tmp")) / "PhoNER_COVID19"))
+        return download_phoner(download_dir or (tmp / "PhoNER_COVID19"))
     raise FileNotFoundError("PhoNER_COVID19 not found: attach the private dataset kit2003/vn-ie-phoner-covid19, or run with --online")
 
 
 def job_command(job, data_root, out_root, model_path):
-    name, seed = job.split(":")
+    name, seed, dataset = parse_job(job)
     s = SYSTEMS[name]
     return [sys.executable, "-u", str(ROOT / "scripts" / s["script"]), "--model", model_path, "--system", name, "--seed", seed,
-            "--data-root", data_root, "--out-root", str(out_root), *s["args"]]
+            "--dataset", dataset, "--data-root", data_root, "--out-root", str(out_root), *s["args"]]
 
 
 def fits(elapsed_h, est_h, budget_h):
@@ -164,8 +184,8 @@ def main():
     if n_gpu < 1 and not (a.dry_run or os.environ.get("ALLOW_CPU")):
         log("ERROR: no GPU (Settings -> Accelerator -> GPU T4 x2). Stopping instead of training on CPU.")
         sys.exit(1)
-    data_root = resolve_data(online=a.online)
-    log(f"data: {data_root}")
+    data_roots = {d: resolve_data(online=a.online, dataset=d) for d in sorted({parse_job(j)[2] for j in sess["jobs"]})}
+    log(f"data: {data_roots}")
 
     queue, lock, t0 = list(sess["jobs"]), threading.Lock(), time.time()
     failed = []
@@ -182,7 +202,7 @@ def main():
                     failed.append(job)
                     continue
             try:
-                cmd = job_command(job, data_root, out_root, resolve_model(SYSTEMS[job.split(":")[0]]["model"], online=a.online))
+                cmd = job_command(job, data_roots[parse_job(job)[2]], out_root, resolve_model(SYSTEMS[job.split(":")[0]]["model"], online=a.online))
             except FileNotFoundError as e:
                 log(f"skip {job}: {e}")
                 failed.append(job)

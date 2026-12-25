@@ -1,4 +1,4 @@
-"""Train and evaluate ViT5 seq2seq NER (system G1) on PhoNER_COVID19; writes the run directory like train_tagger.py.
+"""Train and evaluate ViT5 seq2seq NER (system G1) on one dataset (--dataset); writes the run directory like train_tagger.py.
 
     python3 scripts/train_seq2seq.py --model VietAI/vit5-base --system g1_vit5 --format inline --style square --seed 42 \
         --data-root data/kaggle_upload/phoner-covid19 --out-root outputs --epochs 15 --lr 1e-4
@@ -19,7 +19,7 @@ import torch  # noqa: E402
 from transformers import T5Config, T5ForConditionalGeneration, get_linear_schedule_with_warmup  # noqa: E402
 
 from vnie.contract import Contract  # noqa: E402
-from vnie.phoner import load_split  # noqa: E402
+from vnie.datasets import LOADERS, data_files, load_split  # noqa: E402
 from vnie.runio import run_dir, update_run_config, write_json, write_jsonl, write_run_config  # noqa: E402
 from vnie.scorer import score  # noqa: E402
 from vnie.seq2seq import collate, encode_pairs, generate_rows, make_pair, normalizer_for, oracle_rows  # noqa: E402
@@ -33,7 +33,7 @@ def main():
     ap.add_argument("--format", default="inline", choices=["inline", "json"])
     ap.add_argument("--style", default=None, help="inline: angle|square; json: dict|pair. Default square/pair (ViT5 cannot spell < { })")
     ap.add_argument("--variant", default=None)
-    ap.add_argument("--dataset", default="phoner")
+    ap.add_argument("--dataset", default="phoner", choices=sorted(LOADERS))
     ap.add_argument("--data-root", required=True)
     ap.add_argument("--out-root", default="outputs")
     ap.add_argument("--seed", type=int, default=42)
@@ -58,7 +58,7 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     out = run_dir(a.out_root, a.system, a.dataset, a.variant, a.seed)
     root = Path(a.data_root)
-    train, dev, test = (load_split(root, s) for s in ("train", "dev", "test"))
+    train, dev, test = (load_split(a.dataset, root, s) for s in ("train", "dev", "test"))
     if a.limit_train:
         train, dev, test = train[: a.limit_train], dev[: a.limit_train], test[: a.limit_train]
     inventory = {g.type for s in train for g in s.gold_spans}
@@ -81,7 +81,7 @@ def main():
 
     write_run_config(out, system=a.system, dataset=a.dataset, variant=a.variant, seed=a.seed, model_id=a.model,
                      hyperparameters={k: v for k, v in vars(a).items() if k not in ("data_root", "out_root")},
-                     data_files=sorted(root.rglob("*.conll")), decoding={"num_beams": 1, "do_sample": False, "max_new_tokens": a.max_target},
+                     data_files=data_files(a.dataset, root), decoding={"num_beams": 1, "do_sample": False, "max_new_tokens": a.max_target},
                      extra={"inventory": sorted(inventory), "oracle_f1_ceiling": ceiling, "truncated_targets": trunc,
                             "tokens_changed_by_normaliser": [sum(p["changed"] for p in x) for x in (tr, dv, te)], "smoke": a.smoke})
 

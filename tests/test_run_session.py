@@ -5,7 +5,9 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import run_session as rs  # noqa: E402
+from vnie.datasets import LOADERS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -17,8 +19,8 @@ def test_plan_matches_manifest_and_known_systems():
     assert manifest["sessions"] == [s["session"] for s in plan["sessions"]]
     for s in plan["sessions"]:
         for job in s["jobs"]:
-            name, seed = job.split(":")
-            assert name in rs.SYSTEMS and seed.isdigit()
+            name, seed, dataset = rs.parse_job(job)
+            assert name in rs.SYSTEMS and seed.isdigit() and dataset in LOADERS
 
 
 def test_fits():
@@ -40,6 +42,9 @@ def test_find_dir_and_resolve_model(tmp_path):
 def test_job_command():
     cmd = rs.job_command("g1_vit5:42", "/d", "/o", "/m")
     assert cmd[cmd.index("--seed") + 1] == "42" and "train_seq2seq.py" in cmd[2] and "--format" in cmd
+    assert cmd[cmd.index("--dataset") + 1] == "phoner"
+    cmd = rs.job_command("c6_vit5:123:vietmed", "/d", "/o", "/m")
+    assert cmd[cmd.index("--dataset") + 1] == "vietmed" and cmd[cmd.index("--seed") + 1] == "123"
 
 
 def test_dry_run_end_to_end(tmp_path, monkeypatch):

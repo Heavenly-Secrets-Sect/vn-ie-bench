@@ -24,6 +24,10 @@
   "pilot6": {
    "goal": "G-reproduce with the recipe stated in the PhoNER paper: PhoBERT-large and XLM-R-large, three seeds.",
    "status": "done 2026-12-25: all 6 runs returned, exit 0. Contract-reference test micro F1, 3-seed mean: PhoBERT-large 0.9481 (paper 0.945), XLM-R-large 0.9411 (paper 0.938); both within the 0.5-point gate."
+  },
+  "pilot7": {
+   "goal": "K1 (c6 against g1 inline and JSON) on VietMed-NER, three seeds, recipes unchanged from PhoNER.",
+   "status": "planned 2026-12-25"
   }
  }
 }

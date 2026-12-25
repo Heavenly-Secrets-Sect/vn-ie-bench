@@ -1,7 +1,7 @@
 # Khai báo chạy thực nghiệm trên Kaggle cho bot message-talisman (mô hình theo DataAugmentation/kaggle-run.yml).
 # Pilot trên T4: notebook ONLINE (Internet bật, mặc định 2 x T4). Bot clone đúng commit SHA từ GitHub nên repo phải PUBLIC;
 # model tải từ Hugging Face (PhoBERT-large gated, cần HF_TOKEN của Worker); PhoNER_COVID19 tải từ repo chính thức của VinAI
-# ngay trong notebook (người chạy tải về theo điều khoản của VinAI: chỉ nghiên cứu, không phân phối lại).
+# ngay trong notebook, VietMed-NER tải từ Hugging Face theo revision cố định (người chạy tải về theo điều khoản của VinAI: chỉ nghiên cứu, không phân phối lại).
 # `sessions` và `est_hours` phải khớp experiments/run_plan.json; workflow chặn release nếu lệch.
 notebook: vnie-ci             # chỉ dùng cho CI, đừng trùng notebook chạy tay: saveKernel thay source bằng launcher
 sessions: [1, 2, 3]
@@ -9,7 +9,7 @@ accelerator: gpu
 internet: true
 secrets: [HF_TOKEN]
 budget_hours: 11.5
-est_hours: 6.0                # 3 session x 2 giờ (ước lượng, chưa đo)
+est_hours: 15.0               # 3 session x 5 giờ (cận trên, theo thời gian đo trên PhoNER; VietMed-NER chưa đo)
 
 # --- Phương án OFFLINE (repo private, hoặc dữ liệu cần agreement như VLSP): bỏ comment khối dưới và đặt `internet: false`, bỏ `secrets`.
 # Bot online không gắn được dataset riêng (datasetDataSources chỉ có ở nhánh offline của kaggle-push.js), nên dữ liệu bị hạn chế

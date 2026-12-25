@@ -1,39 +1,42 @@
 {
- "round": "pilot6",
+ "round": "pilot7",
  "rounds": [
-  "pilot6"
+  "pilot7"
  ],
  "budget_hours": 11.5,
  "gpus": 2,
  "created": "2026-12-25",
- "_doc": "G-reproduce follow-up. pilot1/pilot2 scored above the published PhoNER numbers (PhoBERT-large 0.9528 vs 0.945, XLM-R-large 0.9547 vs 0.938) with a different recipe. These runs use the recipe stated in the paper: Adam, fixed learning rate 5e-5, batch 32, up to 30 epochs, early stopping after 5 epochs without a better dev F1. Not stated in the paper and chosen here: no warmup, no weight decay, gradient clipping at 1.0, fp16, first-subword softmax head at the encoder's learning rate. The paper averages 5 seeds; this uses 3. Expectation written before the run: within 0.5 F1 points of 0.945 and 0.938 if the pipeline matches; if not, look at data and scoring next.",
+ "_doc": "Second pilot dataset. Does the K1 gap seen on PhoNER_COVID19 (ViT5 encoder tagger c6 minus ViT5 seq2seq g1, about 2 test points) repeat on VietMed-NER (medical speech transcripts, 18 types)? Recipes are carried over unchanged from PhoNER, with no tuning on VietMed: c6_vit5 (30 epochs, 5e-5), g1 inline square and g1 JSON pair (30 epochs, 5e-5, the g1 rate with the best PhoNER dev F1: three seeds for inline, seed 42 only for JSON). Released splits are kept and checkpoints are chosen on the released dev split, although dev is easier than test (93.3% against 68.3% of mentions seen in train): report this as a limitation. Written before the run: the gap repeats if c6 minus g1 on test (micro F1, reference contract, mean of 3 seeds) is positive and the 95% paired sentence-bootstrap interval excludes 0, judged separately for inline and JSON; otherwise it does not repeat. Context: the dataset paper (arXiv 2406.13337, Table 24, seqeval, fine-tuned at 2e-5) reports test micro F1 0.63 for ViT5-base as seq2seq and 0.67 for XLM-R-large, its best; its set-up differs from ours, so this is a plausibility check, not a reproduction gate.",
  "sessions": [
   {
    "session": 1,
    "seed": 42,
    "jobs": [
-    "cr_phobert_large_paper:42",
-    "cr_xlmr_large_paper:42"
+    "g1_vit5_e30_lr5e5:42:vietmed",
+    "g1_vit5_json_e30_lr5e5:42:vietmed",
+    "c6_vit5:42:vietmed"
    ],
-   "est_hours": 2.0
+   "est_hours": 5.0
   },
   {
    "session": 2,
    "seed": 123,
    "jobs": [
-    "cr_phobert_large_paper:123",
-    "cr_xlmr_large_paper:123"
+    "g1_vit5_e30_lr5e5:123:vietmed",
+    "g1_vit5_json_e30_lr5e5:123:vietmed",
+    "c6_vit5:123:vietmed"
    ],
-   "est_hours": 2.0
+   "est_hours": 5.0
   },
   {
    "session": 3,
    "seed": 2024,
    "jobs": [
-    "cr_phobert_large_paper:2024",
-    "cr_xlmr_large_paper:2024"
+    "g1_vit5_e30_lr5e5:2024:vietmed",
+    "g1_vit5_json_e30_lr5e5:2024:vietmed",
+    "c6_vit5:2024:vietmed"
    ],
-   "est_hours": 2.0
+   "est_hours": 5.0
   }
  ]
 }
